@@ -149,27 +149,53 @@ FUSO_BR = ZoneInfo("America/Sao_Paulo")
 AGORA_BR = datetime.now(FUSO_BR)
 HOJE_STR = AGORA_BR.strftime("%Y-%m-%d")
 ARQ_MENSAL = Path(f"agenda_mensal_{AGORA_BR.strftime('%Y_%m')}.csv")
+TRADUCAO_SEMANAL = {
+    "CORE PCE PRICE INDEX M/M": "Núcleo do Índice de Preços PCE (Mensal)",
+    "CORE PCE PRICE INDEX Y/Y": "Núcleo do Índice de Preços PCE (Anual)",
+    "PCE PRICE INDEX M/M": "Índice de Preços PCE (Mensal)",
+    "PCE PRICE INDEX Y/Y": "Índice de Preços PCE (Anual)",
+    "CORE CPI M/M": "IPC-núcleo EUA (Mensal)",
+    "CORE CPI Y/Y": "IPC-núcleo EUA (Anual)",
+    "CPI M/M": "IPC EUA (Mensal)",
+    "CPI Y/Y": "IPC EUA (Anual)",
+    "CORE PPI M/M": "Núcleo do IPP EUA (Mensal)",
+    "PPI M/M": "IPP EUA (Mensal)",
+    "UNEMPLOYMENT CLAIMS": "Pedidos Iniciais por Seguro-Desemprego",
+    "CONTINUING CLAIMS": "Pedidos Contínuos por Seguro-Desemprego",
+    "NON-FARM EMPLOYMENT CHANGE": "Relatório de Emprego (Payroll) não-agrícola",
+    "ADP NON-FARM EMPLOYMENT CHANGE": "Variação de Empregos Privados ADP",
+    "UNEMPLOYMENT RATE": "Taxa de Desemprego nos EUA",
+    "AVERAGE HOURLY EARNINGS M/M": "Ganho Médio por Hora Trabalhada (Mensal)",
+    "ADVANCE GDP Q/Q": "PIB dos EUA - Prévia (Trimestral)",
+    "PRELIM GDP Q/Q": "PIB dos EUA - Preliminar (Trimestral)",
+    "FINAL GDP Q/Q": "PIB dos EUA - Final (Trimestral)",
+    "CORE RETAIL SALES M/M": "Núcleo das Vendas no Varejo (Mensal)",
+    "RETAIL SALES M/M": "Vendas no Varejo (Mensal)",
+    "CORE DURABLE GOODS ORDERS M/M": "Núcleo de Pedidos de Bens Duráveis (Mensal)",
+    "DURABLE GOODS ORDERS M/M": "Pedidos de Bens Duráveis (Mensal)",
+    "ISM MANUFACTURING PMI": "PMI Industrial ISM",
+    "ISM SERVICES PMI": "PMI de Serviços ISM",
+    "FEDERAL FUNDS RATE": "Taxa-Alvo de Fundos Fed",
+    "FOMC STATEMENT": "Declaração do FOMC",
+    "FOMC PRESS CONFERENCE": "Coletiva de Imprensa FOMC",
+    "JOLTS JOB OPENINGS": "Ofertas de Emprego JOLTS",
+    "PERSONAL SPENDING M/M": "Gastos Pessoais (Mensal)",
+    "PERSONAL INCOME M/M": "Renda Pessoal (Mensal)",
+    "BUILDING PERMITS": "Licenças de Construção",
+    "CB CONSUMER CONFIDENCE": "Confiança do Consumidor CB",
+    "PRELIM UOM CONSUMER SENTIMENT": "Percepção do Consumidor Michigan (Prelim.)",
+}
 
-BASE_EXEMPLO_FOTO = [
-    {"Data": HOJE_STR, "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "5,08%", "Projeção": "4,64%", "Anterior": "4,64%"},
-    {"Data": HOJE_STR, "Hora": "10:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Licenças de Construção (Nov)", "Atual": "1,214M", "Projeção": "1,191M", "Anterior": "1,297M"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Anual) (Nov)", "Atual": "3,4%", "Projeção": "3,4%", "Anterior": "3,3%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,2%", "Projeção": "0,2%", "Anterior": "0,3%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "PIB dos EUA (Trimestral) (Q3)", "Atual": "4,3%", "Projeção": "4,3%", "Anterior": "2,2%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "181K", "Projeção": "190K", "Anterior": "181K"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Gastos Pessoais (Mensal) (Nov)", "Atual": "0,4%", "Projeção": "0,3%", "Anterior": "0,2%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,3%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Anual) (Nov)", "Atual": "3,8%", "Projeção": "3,7%", "Anterior": "3,9%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-1,6%", "Projeção": "-0,7%", "Anterior": "0,1%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "1.652K", "Projeção": "1.671K", "Anterior": ""},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Renda Pessoal (Mensal) (Nov)", "Atual": "0,3%", "Projeção": "0,3%", "Anterior": "0,8%"},
-]
+def traduzir_evento_feed(titulo):
+    limpo = str(titulo or "").strip()
+    return TRADUCAO_SEMANAL.get(limpo.upper(), limpo)
+
 @st.cache_data(ttl=3600)
 def buscar_semana_online():
     mapa_imp = {"High": "★★★", "Medium": "★★☆", "Low": "★☆☆"}
     linhas = []
     try:
-        url_feed = "https://faireconomy.media"
+        url_feed = "/".join(["https://faireconomy.media", "ff_calendar_thisweek.json"])
         r = requests.get(url_feed, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         if r.status_code == 200 and r.text.lstrip().startswith("["):
             for item in r.json():
@@ -185,7 +211,7 @@ def buscar_semana_online():
                     "Hora": dt_br.strftime("%H:%M"),
                     "Moeda": "US" if moeda == "USD" else "BR",
                     "Import.": mapa_imp.get(item.get("impact", ""), "★☆☆"),
-                    "Evento": str(item.get("title", "")).strip(),
+                    "Evento": traduzir_evento_feed(item.get("title", "")),
                     "Atual": str(item.get("actual", "") or "").strip(),
                     "Projeção": str(item.get("forecast", "") or "").strip(),
                     "Anterior": str(item.get("previous", "") or "").strip(),
@@ -193,7 +219,6 @@ def buscar_semana_online():
     except Exception:
         pass
     return pd.DataFrame(linhas, columns=COLUNAS_AGENDA)
-
 def carregar_banco_mensal():
     if ARQ_MENSAL.exists():
         try:
@@ -233,39 +258,61 @@ def mesclar_e_salvar_mensal(df_base, df_novo):
     return df_final
 
 st.title("📅 Agenda Econômica B3 • Leitura Automática (WIN e WDO)")
-st.caption("Busca a semana USD/BRL automaticamente e acumula cada evento no arquivo mensal local para consulta e atualização contínua.")
+st.caption("Alimentação automática pela agenda semanal gratuita (USD/BRL, cache de 1h) com acúmulo no arquivo mensal.")
 
 df_salvo = carregar_banco_mensal()
 df_online = buscar_semana_online()
 
 if not df_online.empty:
     df_mes = mesclar_e_salvar_mensal(df_salvo, df_online)
-    status_fonte = f"Feed semanal sincronizado ({len(df_online)} evento(s) USD/BRL) • Total salvo no mês: {len(df_mes)}"
+    status_fonte = f"Feed semanal automático ativo ({len(df_online)} evento(s) nesta semana) • Acumulado no mês: {len(df_mes)}"
 else:
     df_mes = df_salvo
-    status_fonte = f"Feed semanal indisponível no momento • Eventos salvos no mês: {len(df_mes)}"
+    status_fonte = f"Feed semanal indisponível/em limite agora • Eventos salvos no mês: {len(df_mes)}"
 
 st.caption(status_fonte)
 
 col_f1, col_f2, col_f3 = st.columns([1.3, 1.2, 1.5])
 with col_f1:
-    visao = st.selectbox("Período exibido:", ["Hoje", "Semana atual", "Mês salvo completo"])
+    visao = st.selectbox("Período exibido:", ["Semana atual", "Hoje", "Mês salvo completo"])
 with col_f2:
     filtro_imp = st.multiselect("Importância:", ["★★★", "★★☆", "★☆☆"], default=["★★★", "★★☆"])
 with col_f3:
-    if st.button("🔄 Sincronizar Feed Online (cache 1h)"):
+    if st.button("🔄 Sincronizar Feed Semanal (cache 1h)"):
         st.cache_data.clear()
         st.rerun()
+if visao == "Semana atual":
+    datas_sem = set(df_online["Data"].unique()) if not df_online.empty else {HOJE_STR}
+    df_vis = df_mes[df_mes["Data"].isin(datas_sem)].copy()
+elif visao == "Hoje":
+    df_vis = df_mes[df_mes["Data"] == HOJE_STR].copy()
+    if df_vis.empty and not df_mes.empty:
+        st.info(f"Sem eventos USD/BRL listados especificamente para {HOJE_STR}; exibindo a semana/mês salvo.")
+        df_vis = df_mes.copy()
+else:
+    df_vis = df_mes.copy()
 
-with st.expander("Importar / Exportar backup mensal (.csv)", expanded=False):
-    arq_imp = st.file_uploader("Carregar backup mensal (.csv) para mesclar no mês atual:", type=["csv"], key="up_agenda_mes")
+if df_vis.empty:
+    st.warning("Sem eventos retornados pelo feed neste instante; abra o modo de emergência abaixo se quiser inserir manualmente.")
+    df_vis = pd.DataFrame(columns=COLUNAS_AGENDA)
+
+if filtro_imp and not df_vis.empty:
+    df_vis = df_vis[df_vis["Import."].isin(filtro_imp)].reset_index(drop=True)
+
+df_edit = df_vis[COLUNAS_AGENDA].copy()
+with st.expander("🛠️ Edição manual de emergência e backup mensal (.csv)", expanded=False):
+    df_edit = st.data_editor(df_vis[COLUNAS_AGENDA], use_container_width=True, hide_index=True, num_rows="dynamic")
+    if st.button("💾 Salvar edição de emergência no mês"):
+        df_mes = mesclar_e_salvar_mensal(df_mes, df_edit)
+        st.success(f"Salvo em {ARQ_MENSAL.name} ({len(df_mes)} evento(s) no mês).")
+    arq_imp = st.file_uploader("Carregar backup mensal (.csv):", type=["csv"], key="up_agenda_mes")
     if arq_imp is not None:
         df_up = pd.read_csv(arq_imp, dtype=str).fillna("")
         for c in COLUNAS_AGENDA:
             if c not in df_up.columns:
                 df_up[c] = ""
         df_mes = mesclar_e_salvar_mensal(df_mes, df_up[COLUNAS_AGENDA])
-        st.success(f"Backup mesclado: {len(df_mes)} evento(s) salvos em {ARQ_MENSAL.name}.")
+        st.success(f"Backup mesclado ({len(df_mes)} evento(s) salvos).")
     if not df_mes.empty:
         st.download_button(
             f"📥 Baixar {ARQ_MENSAL.name}",
@@ -274,33 +321,9 @@ with st.expander("Importar / Exportar backup mensal (.csv)", expanded=False):
             "text/csv",
             key="dl_agenda_mes",
         )
-if df_mes.empty:
-    st.info("Nenhum evento salvo ainda para o mês atual; usando a base inicial editável até o feed responder.")
-    df_vis = pd.DataFrame(BASE_EXEMPLO_FOTO)
-elif visao == "Hoje":
-    df_vis = df_mes[df_mes["Data"] == HOJE_STR].copy()
-    if df_vis.empty:
-        st.info(f"Sem eventos USD/BRL listados especificamente para {HOJE_STR}; exibindo o mês salvo ({len(df_mes)} evento(s)).")
-        df_vis = df_mes.copy()
-elif visao == "Semana atual":
-    datas_sem = set(df_online["Data"].unique()) if not df_online.empty else {HOJE_STR}
-    df_vis = df_mes[df_mes["Data"].isin(datas_sem)].copy()
-else:
-    df_vis = df_mes.copy()
 
-if filtro_imp and not df_vis.empty:
-    df_vis = df_vis[df_vis["Import."].isin(filtro_imp)].reset_index(drop=True)
-
-st.markdown("### 1. Tabela editável (edite `Atual` / `Projeção` ou adicione eventos BR/US)")
-df_edit = st.data_editor(df_vis[COLUNAS_AGENDA], use_container_width=True, hide_index=True, num_rows="dynamic")
-
-if st.button("💾 Salvar alterações no arquivo do mês"):
-    df_mes = mesclar_e_salvar_mensal(df_mes, df_edit)
-    st.success(f"Salvo em {ARQ_MENSAL.name} ({len(df_mes)} evento(s) no mês).")
-
-st.markdown("### 2. Leitura automática por data/horário e legenda de cada dado")
+st.markdown("### Leitura automática por data/horário e legenda de cada dado")
 df_valid = df_edit[df_edit["Evento"].astype(str).str.strip() != ""].copy()
-
 for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
     moedas_bloco = ", ".join(sorted(grupo["Moeda"].astype(str).unique()))
     peso_win_alta = 0
