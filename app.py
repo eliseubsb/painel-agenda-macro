@@ -315,3 +315,48 @@ for hora, grupo in df_valid.groupby("Hora", sort=True):
         veredito = f"PACOTE ALINHADO: WIN PARA CIMA / WDO PARA BAIXO (força {peso_win_alta})"
         interpretacao = (
             "Alívio de juros/dólar predominante no horário: viés favorece WIN para cima e WDO cedendo "
+            "enquanto DI1FUT recuar e o IFNC acompanhar."
+        )
+        confluencia_fazer = (
+            "Se o WIN furar um topo perto de um muro do Cockpit-B3 / painel-posicoes-b3 e fechar de volta abaixo "
+            "enquanto o IFNC segura abaixo do próprio topo (Plot6 do seu indicador NTSL), o mercado absorveu a notícia boa."
+        )
+        confluencia_evitar = (
+            "Como o pacote veio alinhado, se tanto WIN quanto IFNC romperem o próprio topo juntos "
+            "(com o WDO rompendo mínima para o lado oposto), evite operar reversão (venda) contra o dado."
+        )
+    else:
+        cor_borda = "#58A6FF"
+        veredito = f"PACOTE EM LINHA ({em_linha_qtd} dado(s) sem surpresa)"
+        interpretacao = "Sem desvio relevante frente à projeção; mantenha a leitura técnica normal dos muros e do fluxo."
+        confluencia_fazer = (
+            "Trabalhe os muros do Cockpit-B3 / painel-posicoes-b3 validando divergência entre WIN e IFNC "
+            "(Plot5 no fundo e Plot6 no topo do seu indicador NTSL)."
+        )
+        confluencia_evitar = (
+            "Evite operar reversão se tanto WIN quanto IFNC romperem o próprio extremo juntos "
+            "(com o WDO rompendo para o lado oposto)."
+        )
+
+    st.markdown(
+        f'<div class="card-bloco" style="border-left: 4px solid {cor_borda};">'
+        f'<b>🕒 Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</b><br>'
+        f'• <b>Interpretação do conjunto:</b> {interpretacao}<br>'
+        f'• <b>Regra da janela:</b> {nota_janela_horario(hora)}<br>'
+        f'• <b>Confluência final — o que observar (absorção):</b> {confluencia_fazer}<br>'
+        f'• <b>Confluência final — o que evitar:</b> {confluencia_evitar}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    with st.expander(f"Ver legenda individual dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
+        for moeda, imp, ev, badge, regra, legenda_item in itens_render:
+            st.markdown(
+                f'<div class="card-dado">'
+                f'<b>{moeda} • {imp} — {ev}</b> &nbsp;|&nbsp; {badge}<br>'
+                f'<b>O que mede:</b> {regra["resumo"]}<br>'
+                f'<b>Legenda automática:</b> {legenda_item}<br>'
+                f'<b>Acima:</b> {regra["acima"]} &nbsp;|&nbsp; <b>Abaixo:</b> {regra["abaixo"]}'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
