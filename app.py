@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
 import pandas as pd
@@ -80,7 +81,6 @@ REGRA_PADRAO = (
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
 )
-
 def classificar_evento_b3(nome_evento):
     up = str(nome_evento).upper()
     for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo in REGRAS_B3:
@@ -143,29 +143,34 @@ def nota_janela_horario(hora_str):
         "Janela com ações à vista abertas (>= 10h00 BRT): leia o conjunto inteiro que saiu neste minuto "
         "(não um dado isolado) e aguarde o fechamento do primeiro candle de 5Min antes de clicar."
     )
-BASE_EXEMPLO_FOTO = [
-    {"Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "5,08%", "Projeção": "4,64%", "Anterior": "4,64%"},
-    {"Hora": "10:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Licenças de Construção (Nov)", "Atual": "1,214M", "Projeção": "1,191M", "Anterior": "1,297M"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Anual) (Nov)", "Atual": "3,4%", "Projeção": "3,4%", "Anterior": "3,3%"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,2%", "Projeção": "0,2%", "Anterior": "0,3%"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "PIB dos EUA (Trimestral) (Q3)", "Atual": "4,3%", "Projeção": "4,3%", "Anterior": "2,2%"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "181K", "Projeção": "190K", "Anterior": "181K"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Gastos Pessoais (Mensal) (Nov)", "Atual": "0,4%", "Projeção": "0,3%", "Anterior": "0,2%"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,3%"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Anual) (Nov)", "Atual": "3,8%", "Projeção": "3,7%", "Anterior": "3,9%"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-1,6%", "Projeção": "-0,7%", "Anterior": "0,1%"},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "1.652K", "Projeção": "1.671K", "Anterior": ""},
-    {"Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Renda Pessoal (Mensal) (Nov)", "Atual": "0,3%", "Projeção": "0,3%", "Anterior": "0,8%"},
-]
 
+COLUNAS_AGENDA = ["Data", "Hora", "Moeda", "Import.", "Evento", "Atual", "Projeção", "Anterior"]
+FUSO_BR = ZoneInfo("America/Sao_Paulo")
+AGORA_BR = datetime.now(FUSO_BR)
+HOJE_STR = AGORA_BR.strftime("%Y-%m-%d")
+ARQ_MENSAL = Path(f"agenda_mensal_{AGORA_BR.strftime('%Y_%m')}.csv")
+
+BASE_EXEMPLO_FOTO = [
+    {"Data": HOJE_STR, "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "5,08%", "Projeção": "4,64%", "Anterior": "4,64%"},
+    {"Data": HOJE_STR, "Hora": "10:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Licenças de Construção (Nov)", "Atual": "1,214M", "Projeção": "1,191M", "Anterior": "1,297M"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Anual) (Nov)", "Atual": "3,4%", "Projeção": "3,4%", "Anterior": "3,3%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,2%", "Projeção": "0,2%", "Anterior": "0,3%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "PIB dos EUA (Trimestral) (Q3)", "Atual": "4,3%", "Projeção": "4,3%", "Anterior": "2,2%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "181K", "Projeção": "190K", "Anterior": "181K"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Gastos Pessoais (Mensal) (Nov)", "Atual": "0,4%", "Projeção": "0,3%", "Anterior": "0,2%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,3%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Anual) (Nov)", "Atual": "3,8%", "Projeção": "3,7%", "Anterior": "3,9%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-1,6%", "Projeção": "-0,7%", "Anterior": "0,1%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "1.652K", "Projeção": "1.671K", "Anterior": ""},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Renda Pessoal (Mensal) (Nov)", "Atual": "0,3%", "Projeção": "0,3%", "Anterior": "0,8%"},
+]
 @st.cache_data(ttl=3600)
-def buscar_agenda_online():
-    fuso_br = ZoneInfo("America/Sao_Paulo")
-    hoje_str = datetime.now(fuso_br).strftime("%Y-%m-%d")
+def buscar_semana_online():
     mapa_imp = {"High": "★★★", "Medium": "★★☆", "Low": "★☆☆"}
     linhas = []
     try:
-        r = requests.get("https://faireconomy.media", timeout=8)
+        url_feed = "https://faireconomy.media"
+        r = requests.get(url_feed, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         if r.status_code == 200 and r.text.lstrip().startswith("["):
             for item in r.json():
                 moeda = str(item.get("country", "")).upper()
@@ -174,10 +179,9 @@ def buscar_agenda_online():
                 dt_raw = item.get("date", "")
                 if not dt_raw:
                     continue
-                dt_br = datetime.fromisoformat(dt_raw.replace("Z", "+00:00")).astimezone(fuso_br)
-                if dt_br.strftime("%Y-%m-%d") != hoje_str:
-                    continue
+                dt_br = datetime.fromisoformat(dt_raw.replace("Z", "+00:00")).astimezone(FUSO_BR)
                 linhas.append({
+                    "Data": dt_br.strftime("%Y-%m-%d"),
                     "Hora": dt_br.strftime("%H:%M"),
                     "Moeda": "US" if moeda == "USD" else "BR",
                     "Import.": mapa_imp.get(item.get("impact", ""), "★☆☆"),
@@ -188,38 +192,116 @@ def buscar_agenda_online():
                 })
     except Exception:
         pass
-    return pd.DataFrame(linhas)
+    return pd.DataFrame(linhas, columns=COLUNAS_AGENDA)
+
+def carregar_banco_mensal():
+    if ARQ_MENSAL.exists():
+        try:
+            df_m = pd.read_csv(ARQ_MENSAL, dtype=str).fillna("")
+            for c in COLUNAS_AGENDA:
+                if c not in df_m.columns:
+                    df_m[c] = ""
+            return df_m[COLUNAS_AGENDA]
+        except Exception:
+            pass
+    return pd.DataFrame(columns=COLUNAS_AGENDA)
+
+def mesclar_e_salvar_mensal(df_base, df_novo):
+    partes = [d for d in (df_base, df_novo) if d is not None and not d.empty]
+    if not partes:
+        return pd.DataFrame(columns=COLUNAS_AGENDA)
+    tudo = pd.concat(partes, ignore_index=True).fillna("")
+    for c in COLUNAS_AGENDA:
+        tudo[c] = tudo[c].astype(str).str.strip()
+    tudo = tudo[tudo["Evento"] != ""].copy()
+    tudo["_chave"] = tudo["Data"] + "|" + tudo["Hora"] + "|" + tudo["Moeda"] + "|" + tudo["Evento"].str.upper()
+
+    registros = {}
+    for _, r in tudo.iterrows():
+        ch = r["_chave"]
+        if ch not in registros:
+            registros[ch] = {c: r[c] for c in COLUNAS_AGENDA}
+        else:
+            for c in ("Import.", "Atual", "Projeção", "Anterior"):
+                if r[c] != "":
+                    registros[ch][c] = r[c]
+
+    df_final = pd.DataFrame(list(registros.values()), columns=COLUNAS_AGENDA)
+    if not df_final.empty:
+        df_final = df_final.sort_values(["Data", "Hora", "Moeda", "Evento"]).reset_index(drop=True)
+    df_final.to_csv(ARQ_MENSAL, index=False, encoding="utf-8")
+    return df_final
 
 st.title("📅 Agenda Econômica B3 • Leitura Automática (WIN e WDO)")
-st.caption("Edite ou digite Atual e Projeção direto na tabela para recalcular na hora a legenda de cada horário e de cada dado.")
+st.caption("Busca a semana USD/BRL automaticamente e acumula cada evento no arquivo mensal local para consulta e atualização contínua.")
+
+df_salvo = carregar_banco_mensal()
+df_online = buscar_semana_online()
+
+if not df_online.empty:
+    df_mes = mesclar_e_salvar_mensal(df_salvo, df_online)
+    status_fonte = f"Feed semanal sincronizado ({len(df_online)} evento(s) USD/BRL) • Total salvo no mês: {len(df_mes)}"
+else:
+    df_mes = df_salvo
+    status_fonte = f"Feed semanal indisponível no momento • Eventos salvos no mês: {len(df_mes)}"
+
+st.caption(status_fonte)
 
 col_f1, col_f2, col_f3 = st.columns([1.3, 1.2, 1.5])
 with col_f1:
-    fonte_modo = st.selectbox("Fonte da agenda:", ["Tabela editável (base inicial)", "Feed semanal USD/BRL (cache 1h)"])
+    visao = st.selectbox("Período exibido:", ["Hoje", "Semana atual", "Mês salvo completo"])
 with col_f2:
     filtro_imp = st.multiselect("Importância:", ["★★★", "★★☆", "★☆☆"], default=["★★★", "★★☆"])
 with col_f3:
-    if st.button("🔄 Atualizar Feed Online"):
+    if st.button("🔄 Sincronizar Feed Online (cache 1h)"):
         st.cache_data.clear()
+        st.rerun()
 
-if fonte_modo.startswith("Feed semanal"):
-    df_agenda = buscar_agenda_online()
-    if df_agenda.empty:
-        st.info("Sem eventos USD/BRL retornados no feed público para hoje; exibindo a tabela editável inicial.")
-        df_agenda = pd.DataFrame(BASE_EXEMPLO_FOTO)
+with st.expander("Importar / Exportar backup mensal (.csv)", expanded=False):
+    arq_imp = st.file_uploader("Carregar backup mensal (.csv) para mesclar no mês atual:", type=["csv"], key="up_agenda_mes")
+    if arq_imp is not None:
+        df_up = pd.read_csv(arq_imp, dtype=str).fillna("")
+        for c in COLUNAS_AGENDA:
+            if c not in df_up.columns:
+                df_up[c] = ""
+        df_mes = mesclar_e_salvar_mensal(df_mes, df_up[COLUNAS_AGENDA])
+        st.success(f"Backup mesclado: {len(df_mes)} evento(s) salvos em {ARQ_MENSAL.name}.")
+    if not df_mes.empty:
+        st.download_button(
+            f"📥 Baixar {ARQ_MENSAL.name}",
+            df_mes.to_csv(index=False).encode("utf-8"),
+            ARQ_MENSAL.name,
+            "text/csv",
+            key="dl_agenda_mes",
+        )
+if df_mes.empty:
+    st.info("Nenhum evento salvo ainda para o mês atual; usando a base inicial editável até o feed responder.")
+    df_vis = pd.DataFrame(BASE_EXEMPLO_FOTO)
+elif visao == "Hoje":
+    df_vis = df_mes[df_mes["Data"] == HOJE_STR].copy()
+    if df_vis.empty:
+        st.info(f"Sem eventos USD/BRL listados especificamente para {HOJE_STR}; exibindo o mês salvo ({len(df_mes)} evento(s)).")
+        df_vis = df_mes.copy()
+elif visao == "Semana atual":
+    datas_sem = set(df_online["Data"].unique()) if not df_online.empty else {HOJE_STR}
+    df_vis = df_mes[df_mes["Data"].isin(datas_sem)].copy()
 else:
-    df_agenda = pd.DataFrame(BASE_EXEMPLO_FOTO)
+    df_vis = df_mes.copy()
 
-if filtro_imp:
-    df_agenda = df_agenda[df_agenda["Import."].isin(filtro_imp)].reset_index(drop=True)
+if filtro_imp and not df_vis.empty:
+    df_vis = df_vis[df_vis["Import."].isin(filtro_imp)].reset_index(drop=True)
 
-st.markdown("### 1. Tabela editável (digite ou altere `Atual` e `Projeção` ao vivo)")
-df_edit = st.data_editor(df_agenda, use_container_width=True, hide_index=True, num_rows="dynamic")
+st.markdown("### 1. Tabela editável (edite `Atual` / `Projeção` ou adicione eventos BR/US)")
+df_edit = st.data_editor(df_vis[COLUNAS_AGENDA], use_container_width=True, hide_index=True, num_rows="dynamic")
 
-st.markdown("### 2. Leitura automática por horário e legenda de cada dado")
+if st.button("💾 Salvar alterações no arquivo do mês"):
+    df_mes = mesclar_e_salvar_mensal(df_mes, df_edit)
+    st.success(f"Salvo em {ARQ_MENSAL.name} ({len(df_mes)} evento(s) no mês).")
+
+st.markdown("### 2. Leitura automática por data/horário e legenda de cada dado")
 df_valid = df_edit[df_edit["Evento"].astype(str).str.strip() != ""].copy()
 
-for hora, grupo in df_valid.groupby("Hora", sort=True):
+for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
     moedas_bloco = ", ".join(sorted(grupo["Moeda"].astype(str).unique()))
     peso_win_alta = 0
     peso_win_baixa = 0
@@ -340,7 +422,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=True):
 
     st.markdown(
         f'<div class="card-bloco" style="border-left: 4px solid {cor_borda};">'
-        f'<b>🕒 Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</b><br>'
+        f'<b>🕒 {data_ev} às {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</b><br>'
         f'• <b>Interpretação do conjunto:</b> {interpretacao}<br>'
         f'• <b>Regra da janela:</b> {nota_janela_horario(hora)}<br>'
         f'• <b>Confluência final — o que observar (absorção):</b> {confluencia_fazer}<br>'
@@ -349,7 +431,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=True):
         unsafe_allow_html=True,
     )
 
-    with st.expander(f"Ver legenda individual dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
+    with st.expander(f"Ver legenda individual dos {len(itens_render)} dado(s) de {data_ev} às {hora}", expanded=(len(itens_render) <= 3)):
         for moeda, imp, ev, badge, regra, legenda_item in itens_render:
             st.markdown(
                 f'<div class="card-dado">'
