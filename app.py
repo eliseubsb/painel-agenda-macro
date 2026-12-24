@@ -49,7 +49,23 @@ st.markdown(
 #              +1 = apoia WIN para cima / cede WDO para baixo (dovish)
 REGRAS_B3 = [
     (
-        ("IPCA", "PCE", "CPI", "PPI", "IGP", "INFLA", "PRICE", "PREÇOS", "PRECOS"),
+        ("DÍVIDA", "DIVIDA", "RESULTADO PRIMÁRIO", "RESULTADO PRIMARIO", "FISCAL"),
+        "fiscal",
+        -1,
+        "Risco fiscal: acima da projeção aumenta o prêmio exigido na curva de juros (DI1), pressionando WIN e apoiando WDO.",
+        "WIN: pressão de BAIXA | WDO: apoio de ALTA (prêmio fiscal sobe)",
+        "WIN: apoio de ALTA | WDO: alívio de BAIXA (alívio fiscal)",
+    ),
+    (
+        ("CAGED",),
+        "emprego_formal",
+        -1,
+        "Emprego formal no Brasil: criação acima da projeção aponta atividade aquecida, mantendo DI1 e WDO firmes.",
+        "WIN: limitado por DI1 firme | WDO: apoio de ALTA",
+        "WIN: apoio de ALTA (alívio no DI1) | WDO: viés de BAIXA",
+    ),
+    (
+        ("IPCA", "PCE", "CPI", "PPI", "IGP", "IPC-", "INFLA", "PRICE", "PREÇOS", "PRECOS"),
         "inflacao",
         -1,
         "Pressão de preços: acima da projeção tende a puxar juros (DI1 / Treasuries) para cima, pressionando WIN e apoiando WDO.",
@@ -60,12 +76,12 @@ REGRAS_B3 = [
         ("SEGURO-DESEMPREGO", "JOBLESS", "CLAIMS", "UNEMPLOYMENT", "DESEMPREGO"),
         "desemprego",
         +1,
-        "Lógica invertida: mais pedidos indicam emprego esfriando (alívio de juros); menos pedidos indicam emprego apertado.",
+        "Lógica invertida: número maior indica emprego esfriando (alívio de juros); número menor indica emprego apertado.",
         "WIN: apoio de ALTA | WDO: alívio de BAIXA (emprego esfriando)",
         "WIN: pressão de BAIXA | WDO: apoio de ALTA (emprego apertado)",
     ),
     (
-        ("PIB", "GDP", "BENS DUR", "DURABLE", "GASTOS", "CONSUMO", "RENDA", "LICEN", "RETAIL", "VAREJO", "PAYROLL", "NFP", "PMI", "ISM"),
+        ("PIB", "GDP", "BENS DUR", "DURABLE", "GASTOS", "CONSUMO", "RENDA", "LICEN", "RETAIL", "VAREJO", "PAYROLL", "NFP", "PMI", "ISM", "IBC-BR", "SERVIÇOS", "INDUSTRIAL"),
         "atividade",
         -1,
         "Força de atividade e consumo: número forte sustenta juros/dólar firme; número fraco traz alívio de juros, salvo medo de recessão.",
@@ -81,6 +97,7 @@ REGRA_PADRAO = (
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
 )
+
 def classificar_evento_b3(nome_evento):
     up = str(nome_evento).upper()
     for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo in REGRAS_B3:
@@ -143,12 +160,44 @@ def nota_janela_horario(hora_str):
         "Janela com ações à vista abertas (>= 10h00 BRT): leia o conjunto inteiro que saiu neste minuto "
         "(não um dado isolado) e aguarde o fechamento do primeiro candle de 5Min antes de clicar."
     )
-
 COLUNAS_AGENDA = ["Data", "Hora", "Moeda", "Import.", "Evento", "Atual", "Projeção", "Anterior"]
 FUSO_BR = ZoneInfo("America/Sao_Paulo")
 AGORA_BR = datetime.now(FUSO_BR)
 HOJE_STR = AGORA_BR.strftime("%Y-%m-%d")
 ARQ_MENSAL = Path(f"agenda_mensal_{AGORA_BR.strftime('%Y_%m')}.csv")
+
+AGENDA_BRASIL_DEZ_2026 = [
+    {"Data": "2026-12-01", "Hora": "10:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "PMI Industrial S&P Global (Nov)", "Atual": "43,4", "Projeção": "", "Anterior": "46,1"},
+    {"Data": "2026-12-02", "Hora": "05:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPC-Fipe (Mensal) (Nov)", "Atual": "0,50%", "Projeção": "", "Anterior": "0,44%"},
+    {"Data": "2026-12-02", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "PIB do Brasil (Anual) (Q3)", "Atual": "1,1%", "Projeção": "", "Anterior": "2,4%"},
+    {"Data": "2026-12-02", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "PIB do Brasil (Trimestral) (Q3)", "Atual": "-0,4%", "Projeção": "", "Anterior": "0,3%"},
+    {"Data": "2026-12-02", "Hora": "14:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "-1,445B", "Projeção": "", "Anterior": "-1,535B"},
+    {"Data": "2026-12-03", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Produção Industrial (Anual) (Out)", "Atual": "-2,8%", "Projeção": "-1,8%", "Anterior": "-2,0%"},
+    {"Data": "2026-12-03", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Produção Industrial (Mensal) (Out)", "Atual": "-0,2%", "Projeção": "0,5%", "Anterior": "-0,9%"},
+    {"Data": "2026-12-04", "Hora": "15:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Balança Comercial (Nov)", "Atual": "7,06B", "Projeção": "6,60B", "Anterior": "8,18B"},
+    {"Data": "2026-12-07", "Hora": "08:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IGP-DI (Mensal) (Nov)", "Atual": "1,70%", "Projeção": "", "Anterior": "1,12%"},
+    {"Data": "2026-12-07", "Hora": "08:25", "Moeda": "BR", "Import.": "★★☆", "Evento": "Boletim Focus", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Data": "2026-12-08", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Vendas no Varejo (Anual) (Out)", "Atual": "1,7%", "Projeção": "1,8%", "Anterior": "1,7%"},
+    {"Data": "2026-12-08", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Vendas no Varejo (Mensal) (Out)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,1%"},
+    {"Data": "2026-12-09", "Hora": "18:30", "Moeda": "BR", "Import.": "★★★", "Evento": "Taxa de Juros Selic", "Atual": "13,75%", "Projeção": "13,75%", "Anterior": "13,75%"},
+    {"Data": "2026-12-10", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Crescimento do Setor de Serviços (Mensal) (Out)", "Atual": "-0,4%", "Projeção": "-0,1%", "Anterior": "-0,1%"},
+    {"Data": "2026-12-11", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "IPCA Acumulado 12 meses (Anual) (Nov)", "Atual": "4,92%", "Projeção": "4,85%", "Anterior": "4,63%"},
+    {"Data": "2026-12-11", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "IPCA (Mensal) (Nov)", "Atual": "0,39%", "Projeção": "0,34%", "Anterior": "0,18%"},
+    {"Data": "2026-12-11", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IBC-Br (Out)", "Atual": "-0,10%", "Projeção": "0,35%", "Anterior": "-0,30%"},
+    {"Data": "2026-12-15", "Hora": "08:00", "Moeda": "BR", "Import.": "★★★", "Evento": "Ata do Copom", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Data": "2026-12-15", "Hora": "08:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IGP-10 - Índice da Inflação (Mensal) (Dez)", "Atual": "0,7%", "Projeção": "1,1%", "Anterior": "0,8%"},
+    {"Data": "2026-12-17", "Hora": "08:00", "Moeda": "BR", "Import.": "★★★", "Evento": "Relatório Trimestral de Inflação", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Data": "2026-12-23", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,23%"},
+    {"Data": "2026-12-23", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "", "Projeção": "4,64%", "Anterior": "5,08%"},
+    {"Data": "2026-12-24", "Hora": "Dia todo", "Moeda": "BR", "Import.": "★☆☆", "Evento": "Brasil - Véspera de Natal (Feriado)", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Data": "2026-12-25", "Hora": "Dia todo", "Moeda": "BR", "Import.": "★☆☆", "Evento": "Brasil - Natal (Feriado)", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Data": "2026-12-29", "Hora": "08:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IGP-M (Mensal) (Dez)", "Atual": "", "Projeção": "", "Anterior": "1,38%"},
+    {"Data": "2026-12-29", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Taxa de Desemprego no Brasil (Nov)", "Atual": "", "Projeção": "", "Anterior": "5,1%"},
+    {"Data": "2026-12-30", "Hora": "08:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Dívida Bruta/PIB (Mensal) (Nov)", "Atual": "", "Projeção": "", "Anterior": "83,7%"},
+    {"Data": "2026-12-30", "Hora": "14:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Índice de Evolução de Emprego do CAGED (Nov)", "Atual": "", "Projeção": "", "Anterior": "3,27K"},
+    {"Data": "2026-12-31", "Hora": "Dia todo", "Moeda": "BR", "Import.": "★☆☆", "Evento": "Brasil - Véspera de Ano Novo (Feriado)", "Atual": "", "Projeção": "", "Anterior": ""},
+]
+
 TRADUCAO_SEMANAL = {
     "CORE PCE PRICE INDEX M/M": "Núcleo do Índice de Preços PCE (Mensal)",
     "CORE PCE PRICE INDEX Y/Y": "Núcleo do Índice de Preços PCE (Anual)",
@@ -185,7 +234,6 @@ TRADUCAO_SEMANAL = {
     "CB CONSUMER CONFIDENCE": "Confiança do Consumidor CB",
     "PRELIM UOM CONSUMER SENTIMENT": "Percepção do Consumidor Michigan (Prelim.)",
 }
-
 def traduzir_evento_feed(titulo):
     limpo = str(titulo or "").strip()
     return TRADUCAO_SEMANAL.get(limpo.upper(), limpo)
@@ -195,7 +243,8 @@ def buscar_semana_online():
     mapa_imp = {"High": "★★★", "Medium": "★★☆", "Low": "★☆☆"}
     linhas = []
     try:
-        url_feed = "/".join(["https://faireconomy.media", "ff_calendar_thisweek.json"])
+        host_feed = ".".join(["nfs", "faireconomy", "media"])
+        url_feed = f"https://{host_feed}/ff_calendar_thisweek.json"
         r = requests.get(url_feed, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         if r.status_code == 200 and r.text.lstrip().startswith("["):
             for item in r.json():
@@ -219,6 +268,7 @@ def buscar_semana_online():
     except Exception:
         pass
     return pd.DataFrame(linhas, columns=COLUNAS_AGENDA)
+
 def carregar_banco_mensal():
     if ARQ_MENSAL.exists():
         try:
@@ -258,9 +308,10 @@ def mesclar_e_salvar_mensal(df_base, df_novo):
     return df_final
 
 st.title("📅 Agenda Econômica B3 • Leitura Automática (WIN e WDO)")
-st.caption("Alimentação automática pela agenda semanal gratuita (USD/BRL, cache de 1h) com acúmulo no arquivo mensal.")
+st.caption("Agenda do Brasil (BR) já carregada + feed semanal automático (USD/BRL, cache de 1h). Preencha apenas a coluna Atual quando precisar.")
 
-df_salvo = carregar_banco_mensal()
+df_br_fixo = pd.DataFrame(AGENDA_BRASIL_DEZ_2026, columns=COLUNAS_AGENDA)
+df_salvo = mesclar_e_salvar_mensal(df_br_fixo, carregar_banco_mensal())
 df_online = buscar_semana_online()
 
 if not df_online.empty:
@@ -276,35 +327,41 @@ col_f1, col_f2, col_f3 = st.columns([1.3, 1.2, 1.5])
 with col_f1:
     visao = st.selectbox("Período exibido:", ["Semana atual", "Hoje", "Mês salvo completo"])
 with col_f2:
-    filtro_imp = st.multiselect("Importância:", ["★★★", "★★☆", "★☆☆"], default=["★★★", "★★☆"])
+    filtro_imp = st.multiselect("Importância:", ["★★★", "★★☆", "★☆☆"], default=["★★★", "★★☆", "★☆☆"])
 with col_f3:
     if st.button("🔄 Sincronizar Feed Semanal (cache 1h)"):
         st.cache_data.clear()
         st.rerun()
+
 if visao == "Semana atual":
-    datas_sem = set(df_online["Data"].unique()) if not df_online.empty else {HOJE_STR}
+    datas_sem = set(df_online["Data"].unique()) if not df_online.empty else set()
+    datas_sem.add(HOJE_STR)
     df_vis = df_mes[df_mes["Data"].isin(datas_sem)].copy()
 elif visao == "Hoje":
     df_vis = df_mes[df_mes["Data"] == HOJE_STR].copy()
     if df_vis.empty and not df_mes.empty:
-        st.info(f"Sem eventos USD/BRL listados especificamente para {HOJE_STR}; exibindo a semana/mês salvo.")
+        st.info(f"Sem eventos listados especificamente para {HOJE_STR}; exibindo o mês salvo.")
         df_vis = df_mes.copy()
 else:
     df_vis = df_mes.copy()
 
-if df_vis.empty:
-    st.warning("Sem eventos retornados pelo feed neste instante; abra o modo de emergência abaixo se quiser inserir manualmente.")
-    df_vis = pd.DataFrame(columns=COLUNAS_AGENDA)
-
 if filtro_imp and not df_vis.empty:
     df_vis = df_vis[df_vis["Import."].isin(filtro_imp)].reset_index(drop=True)
+st.markdown("### 1. Preencha apenas a coluna `Atual` (os eventos já vêm carregados)")
+df_edit = st.data_editor(
+    df_vis[COLUNAS_AGENDA],
+    use_container_width=True,
+    hide_index=True,
+    num_rows="fixed",
+    disabled=["Data", "Hora", "Moeda", "Import.", "Evento", "Projeção", "Anterior"],
+    key="editor_atual_rapido",
+)
 
-df_edit = df_vis[COLUNAS_AGENDA].copy()
-with st.expander("🛠️ Edição manual de emergência e backup mensal (.csv)", expanded=False):
-    df_edit = st.data_editor(df_vis[COLUNAS_AGENDA], use_container_width=True, hide_index=True, num_rows="dynamic")
-    if st.button("💾 Salvar edição de emergência no mês"):
-        df_mes = mesclar_e_salvar_mensal(df_mes, df_edit)
-        st.success(f"Salvo em {ARQ_MENSAL.name} ({len(df_mes)} evento(s) no mês).")
+if st.button("💾 Salvar valores de Atual no mês"):
+    df_mes = mesclar_e_salvar_mensal(df_mes, df_edit)
+    st.success(f"Salvo em {ARQ_MENSAL.name} ({len(df_mes)} evento(s) no mês).")
+
+with st.expander("🛠️ Backup mensal (.csv)", expanded=False):
     arq_imp = st.file_uploader("Carregar backup mensal (.csv):", type=["csv"], key="up_agenda_mes")
     if arq_imp is not None:
         df_up = pd.read_csv(arq_imp, dtype=str).fillna("")
@@ -322,8 +379,9 @@ with st.expander("🛠️ Edição manual de emergência e backup mensal (.csv)"
             key="dl_agenda_mes",
         )
 
-st.markdown("### Leitura automática por data/horário e legenda de cada dado")
+st.markdown("### 2. Leitura automática por data/horário e legenda de cada dado")
 df_valid = df_edit[df_edit["Evento"].astype(str).str.strip() != ""].copy()
+
 for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
     moedas_bloco = ", ".join(sorted(grupo["Moeda"].astype(str).unique()))
     peso_win_alta = 0
@@ -347,7 +405,7 @@ for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
         if v_at is None or v_pr is None:
             aguardando_qtd += 1
             badge = '<span class="badge-neutro">Aguardando</span>'
-            legenda_item = "Sem número final ainda — acompanhe os dois cenários abaixo."
+            legenda_item = "Sem número final ou projeção preenchida — acompanhe os dois cenários abaixo."
         elif abs(v_at - v_pr) < 1e-9:
             em_linha_qtd += 1
             badge = f'<span class="badge-neutro">Em linha ({atual_s} = {proj_s})</span>'
