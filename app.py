@@ -306,8 +306,9 @@ def mesclar_e_salvar_mensal(df_base, df_novo):
 st.title("📅 Agenda Econômica B3 • Leitura Automática (WIN e WDO)")
 st.caption("Agenda do Brasil (BR) já carregada + feed semanal automático (USD/BRL, cache de 1h). Preencha apenas a coluna Atual quando precisar.")
 
-df_br_fixo = pd.DataFrame(AGENDA_BRASIL_DEZ_2026 + AGENDA_ENVIADA_HOJE, columns=COLUNAS_AGENDA)
-df_salvo = mesclar_e_salvar_mensal(df_br_fixo, carregar_banco_mensal())
+base_br = globals().get("AGENDA_BRASIL_DEZ_2026", [])
+base_hoje = globals().get("AGENDA_ENVIADA_HOJE", [])
+df_br_fixo = pd.DataFrame(base_br + base_hoje, columns=COLUNAS_AGENDA)
 df_online = buscar_semana_online()
 
 if not df_online.empty:
