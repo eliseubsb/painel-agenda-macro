@@ -17,35 +17,82 @@ st.markdown(
 <style>
     .stApp { background-color: #090C10; color: #E2E8F0; }
     label[data-testid="stWidgetLabel"] p { color: #E2E8F0 !important; font-weight: 600 !important; }
+    div[role="radiogroup"] label p { color: #FFFFFF !important; font-weight: 700 !important; }
+    div[data-testid="stExpander"] summary p {
+        color: #F8FAFC !important;
+        font-size: 0.95rem !important;
+        font-weight: 700 !important;
+    }
     .card-bloco {
         background-color: #11161D;
         border: 1px solid #30363D;
-        border-radius: 8px;
-        padding: 14px 16px;
-        margin-top: 10px;
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-top: 12px;
         margin-bottom: 8px;
-        font-size: 0.89rem;
-        line-height: 1.5;
+        font-size: 0.96rem;
+        line-height: 1.65;
+        color: #F1F5F9;
     }
     .card-dado {
         background-color: #0D1117;
-        border: 1px solid #232A34;
-        border-radius: 6px;
-        padding: 10px 14px;
-        margin-bottom: 6px;
-        font-size: 0.84rem;
-        line-height: 1.45;
+        border: 1px solid #2A323D;
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+        font-size: 0.93rem;
+        line-height: 1.6;
+        color: #E2E8F0;
     }
-    .badge-alta { color: #00E676; font-weight: 700; }
-    .badge-baixa { color: #FF5252; font-weight: 700; }
-    .badge-neutro { color: #FFD600; font-weight: 700; }
+    .titulo-hora {
+        display: block;
+        color: #FFFFFF;
+        font-size: 1.08rem;
+        font-weight: 800;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #232A34;
+    }
+    .rot-verde {
+        color: #00E676;
+        font-weight: 800;
+        background-color: rgba(0, 230, 118, 0.12);
+        padding: 1px 6px;
+        border-radius: 4px;
+    }
+    .rot-amarelo {
+        color: #FFD600;
+        font-weight: 800;
+        background-color: rgba(255, 214, 0, 0.12);
+        padding: 1px 6px;
+        border-radius: 4px;
+    }
+    .titulo-evento {
+        color: #FFD600;
+        font-size: 1.0rem;
+        font-weight: 800;
+    }
+    .rot-vermelho {
+        color: #FF5252;
+        font-weight: 800;
+        background-color: rgba(255, 82, 82, 0.14);
+        padding: 1px 6px;
+        border-radius: 4px;
+    }
+    .rot-acima {
+        color: #58A6FF;
+        font-weight: 800;
+    }
+    .linha-card { margin-top: 5px; }
+    .badge-alta { color: #00E676; font-weight: 800; }
+    .badge-baixa { color: #FF5252; font-weight: 800; }
+    .badge-neutro { color: #FFD600; font-weight: 800; }
 </style>
 """,
     unsafe_allow_html=True,
 )
-
-# sinal_acima: -1 = pressiona WIN para baixo / apoia WDO para cima (hawkish)
-#              +1 = apoia WIN para cima / cede WDO para baixo (dovish)
+# sinal_acima (base WIN): -1 = pressiona WIN para baixo / apoia WDO para cima (hawkish)
+#                         +1 = apoia WIN para cima / cede WDO para baixo (dovish)
 REGRAS_B3 = [
     (
         ("DÍVIDA", "DIVIDA", "RESULTADO PRIMÁRIO", "RESULTADO PRIMARIO", "FISCAL"),
@@ -96,6 +143,7 @@ REGRA_PADRAO = (
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
 )
+
 def classificar_evento_b3(nome_evento):
     up = str(nome_evento).upper()
     for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo in REGRAS_B3:
@@ -158,7 +206,6 @@ def nota_janela_horario(hora_str):
         "Janela com ações à vista abertas (>= 10h00 BRT): leia o conjunto inteiro que saiu neste minuto "
         "(não um dado isolado) e aguarde o fechamento do primeiro candle de 5Min antes de clicar."
     )
-
 COLUNAS_AGENDA = ["Hora", "Moeda", "Evento", "Atual", "Projeção", "Anterior"]
 FUSO_BR = ZoneInfo("America/Sao_Paulo")
 AGORA_BR = datetime.now(FUSO_BR)
@@ -253,6 +300,14 @@ def carregar_agenda_salva():
 st.title("📅 Agenda Econômica B3 • Entrada Manual (Ordem Exata Colada)")
 st.caption("Sem busca automática e sem ordenação alfabética: mantém exatamente a sequência em que você colou os eventos.")
 
+ativo_cor = st.radio(
+    "Ativo de referência das cores (Verde = alta do ativo | Vermelho = baixa do ativo):",
+    ["WIN", "WDO"],
+    horizontal=True,
+    key="ativo_ref_cores",
+)
+fator_ativo = 1 if ativo_cor == "WIN" else -1
+
 if "df_agenda_ordem" not in st.session_state:
     st.session_state["df_agenda_ordem"] = carregar_agenda_salva()
 
@@ -287,13 +342,13 @@ if st.button("💾 Salvar valores atualizados"):
     df_salvar.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
     st.success(f"Salvo em {ARQ_MANUAL.name} preservando a ordem exata ({len(df_salvar)} linha(s)).")
 
-st.markdown("### 2. Leitura automática por horário e legenda de cada dado (na ordem colada)")
+st.markdown(f"### 2. Leitura automática por horário e legenda de cada dado (cores base: {ativo_cor})")
 df_valid = df_edit[df_edit["Evento"].astype(str).str.strip() != ""].copy()
 
 for hora, grupo in df_valid.groupby("Hora", sort=False):
     moedas_bloco = ", ".join(dict.fromkeys(grupo["Moeda"].astype(str).tolist()))
-    peso_win_alta = 0
-    peso_win_baixa = 0
+    peso_alta_ref = 0
+    peso_baixa_ref = 0
     em_linha_qtd = 0
     aguardando_qtd = 0
     itens_render = []
@@ -310,33 +365,55 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
 
         if v_at is None or v_pr is None:
             aguardando_qtd += 1
+            cls_item = "rot-amarelo"
+            cor_ev = "#FFD600"
             badge = '<span class="badge-neutro">Aguardando / Sem projeção</span>'
             legenda_item = "Sem número final ou projeção preenchida — acompanhe os dois cenários abaixo."
         elif abs(v_at - v_pr) < 1e-9:
             em_linha_qtd += 1
+            cls_item = "rot-amarelo"
+            cor_ev = "#FFD600"
             badge = f'<span class="badge-neutro">Em linha ({atual_s} = {proj_s})</span>'
             legenda_item = "Veio igual à projeção: sem surpresa isolada; observe os demais dados do mesmo minuto."
         elif v_at > v_pr:
-            direcao_win = regra["sinal_acima"]
-            if direcao_win > 0:
-                peso_win_alta += 1
-            elif direcao_win < 0:
-                peso_win_baixa += 1
-            badge = f'<span class="badge-alta">Acima ({atual_s} vs {proj_s})</span>'
+            direcao_ref = regra["sinal_acima"] * fator_ativo
+            if direcao_ref > 0:
+                peso_alta_ref += 1
+                cls_item = "rot-verde"
+                cor_ev = "#00E676"
+                badge = f'<span class="badge-alta">Acima ({atual_s} vs {proj_s}) • Viés ALTA {ativo_cor}</span>'
+            elif direcao_ref < 0:
+                peso_baixa_ref += 1
+                cls_item = "rot-vermelho"
+                cor_ev = "#FF5252"
+                badge = f'<span class="badge-baixa">Acima ({atual_s} vs {proj_s}) • Viés BAIXA {ativo_cor}</span>'
+            else:
+                cls_item = "rot-amarelo"
+                cor_ev = "#FFD600"
+                badge = f'<span class="badge-neutro">Acima ({atual_s} vs {proj_s}) • Neutro</span>'
             legenda_item = f"Leitura imediata: {regra['acima']}."
         else:
-            direcao_win = -regra["sinal_acima"]
-            if direcao_win > 0:
-                peso_win_alta += 1
-            elif direcao_win < 0:
-                peso_win_baixa += 1
-            badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs {proj_s})</span>'
+            direcao_ref = -regra["sinal_acima"] * fator_ativo
+            if direcao_ref > 0:
+                peso_alta_ref += 1
+                cls_item = "rot-verde"
+                cor_ev = "#00E676"
+                badge = f'<span class="badge-alta">Abaixo ({atual_s} vs {proj_s}) • Viés ALTA {ativo_cor}</span>'
+            elif direcao_ref < 0:
+                peso_baixa_ref += 1
+                cls_item = "rot-vermelho"
+                cor_ev = "#FF5252"
+                badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs {proj_s}) • Viés BAIXA {ativo_cor}</span>'
+            else:
+                cls_item = "rot-amarelo"
+                cor_ev = "#FFD600"
+                badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs {proj_s}) • Neutro</span>'
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
-        itens_render.append((moeda, ev, badge, regra, legenda_item))
-
+        itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev))
     if aguardando_qtd == len(itens_render):
         cor_borda = "#FFD600"
+        cls_bloco = "rot-amarelo"
         veredito = "PACOTE AGUARDANDO DIVULGAÇÃO / PROJEÇÃO"
         interpretacao = "Prepare os níveis do Cockpit-B3 / painel-posicoes-b3 e evite clicar no primeiro segundo."
         confluencia_fazer = (
@@ -348,9 +425,10 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             "Se o pacote sair alinhado e tanto WIN quanto IFNC romperem o próprio extremo juntos "
             "(com o WDO rompendo para o lado oposto), evite operar reversão contra o dado."
         )
-    elif peso_win_alta > 0 and peso_win_baixa > 0:
+    elif peso_alta_ref > 0 and peso_baixa_ref > 0:
         cor_borda = "#FFD600"
-        veredito = f"PACOTE MISTO / CABO DE GUERRA (Alívio WIN: {peso_win_alta} × Pressão WIN/WDO: {peso_win_baixa})"
+        cls_bloco = "rot-amarelo"
+        veredito = f"PACOTE MISTO / CABO DE GUERRA (Alta {ativo_cor}: {peso_alta_ref} × Baixa {ativo_cor}: {peso_baixa_ref})"
         interpretacao = (
             "Sinais opostos no mesmo horário: resultado esperado é varredura de máxima e mínima nos primeiros minutos, "
             "não tendência limpa imediata. Espere fechar 5Min e valide se há divergência entre WIN e IFNC."
@@ -364,27 +442,14 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             "Evite perseguir rompimento no meio do canal ou entrar se tanto WIN quanto IFNC romperem "
             "o próprio extremo juntos (com o WDO rompendo para o lado oposto)."
         )
-    elif peso_win_baixa > 0:
-        cor_borda = "#FF5252"
-        veredito = f"PACOTE ALINHADO: WDO PARA CIMA / WIN PARA BAIXO (força {peso_win_baixa})"
-        interpretacao = (
-            "Pressão de juros/dólar predominante no horário: viés favorece WDO para cima e WIN para baixo "
-            "enquanto DI1FUT e dólar confirmarem após o primeiro candle de 5Min."
-        )
-        confluencia_fazer = (
-            "Se o WIN furar um fundo perto de um muro do Cockpit-B3 / painel-posicoes-b3 e fechar de volta acima "
-            "enquanto o IFNC segura acima do próprio fundo (Plot5 do seu indicador NTSL), o mercado absorveu a notícia ruim."
-        )
-        confluencia_evitar = (
-            "Como o pacote veio alinhado, se tanto WIN quanto IFNC romperem o próprio fundo juntos "
-            "(com o WDO rompendo máxima para o lado oposto), evite operar reversão (compra) contra o dado."
-        )
-    elif peso_win_alta > 0:
+    elif peso_alta_ref > 0:
         cor_borda = "#00E676"
-        veredito = f"PACOTE ALINHADO: WIN PARA CIMA / WDO PARA BAIXO (força {peso_win_alta})"
+        cls_bloco = "rot-verde"
+        outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
+        veredito = f"PACOTE ALINHADO: VIÉS ALTA {ativo_cor} / BAIXA {outro_ativo} (força {peso_alta_ref})"
         interpretacao = (
-            "Alívio de juros/dólar predominante no horário: viés favorece WIN para cima e WDO cedendo "
-            "enquanto DI1FUT recuar e o IFNC acompanhar."
+            f"Predomínio a favor da alta de {ativo_cor} e queda de {outro_ativo} "
+            "enquanto DI1FUT e fluxo confirmarem após o primeiro candle de 5Min."
         )
         confluencia_fazer = (
             "Se o WIN furar um topo perto de um muro do Cockpit-B3 / painel-posicoes-b3 e fechar de volta abaixo "
@@ -394,8 +459,26 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             "Como o pacote veio alinhado, se tanto WIN quanto IFNC romperem o próprio topo juntos "
             "(com o WDO rompendo mínima para o lado oposto), evite operar reversão (venda) contra o dado."
         )
+    elif peso_baixa_ref > 0:
+        cor_borda = "#FF5252"
+        cls_bloco = "rot-vermelho"
+        outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
+        veredito = f"PACOTE ALINHADO: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (força {peso_baixa_ref})"
+        interpretacao = (
+            f"Predomínio a favor da queda de {ativo_cor} e alta de {outro_ativo} "
+            "enquanto DI1FUT e fluxo confirmarem após o primeiro candle de 5Min."
+        )
+        confluencia_fazer = (
+            "Se o WIN furar um fundo perto de um muro do Cockpit-B3 / painel-posicoes-b3 e fechar de volta acima "
+            "enquanto o IFNC segura acima do próprio fundo (Plot5 do seu indicador NTSL), o mercado absorveu a notícia ruim."
+        )
+        confluencia_evitar = (
+            "Como o pacote veio alinhado, se tanto WIN quanto IFNC romperem o próprio fundo juntos "
+            "(com o WDO rompendo máxima para o lado oposto), evite operar reversão (compra) contra o dado."
+        )
     else:
-        cor_borda = "#58A6FF"
+        cor_borda = "#FFD600"
+        cls_bloco = "rot-amarelo"
         veredito = f"PACOTE EM LINHA ({em_linha_qtd} dado(s) sem surpresa)"
         interpretacao = "Sem desvio relevante frente à projeção; mantenha a leitura técnica normal dos muros e do fluxo."
         confluencia_fazer = (
@@ -408,24 +491,24 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         )
 
     st.markdown(
-        f'<div class="card-bloco" style="border-left: 4px solid {cor_borda};">'
-        f'<b>🕒 Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</b><br>'
-        f'• <b>Interpretação do conjunto:</b> {interpretacao}<br>'
-        f'• <b>Regra da janela:</b> {nota_janela_horario(hora)}<br>'
-        f'• <b>Confluência final — o que observar (absorção):</b> {confluencia_fazer}<br>'
-        f'• <b>Confluência final — o que evitar:</b> {confluencia_evitar}'
+        f'<div class="card-bloco" style="border-left: 5px solid {cor_borda};">'
+        f'<div class="titulo-hora" style="color: {cor_borda};">🕒 Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Interpretação do conjunto:</span> {interpretacao}</div>'
+        f'<div class="linha-card"><b>Regra da janela:</b> {nota_janela_horario(hora)}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Confluência final — o que observar (absorção):</span> {confluencia_fazer}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Confluência final — o que evitar:</span> {confluencia_evitar}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
 
     with st.expander(f"Ver legenda individual dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
-        for moeda, ev, badge, regra, legenda_item in itens_render:
+        for moeda, ev, badge, regra, legenda_item, cls_item, cor_ev in itens_render:
             st.markdown(
-                f'<div class="card-dado">'
-                f'<b>{moeda} — {ev}</b> &nbsp;|&nbsp; {badge}<br>'
-                f'<b>O que mede:</b> {regra["resumo"]}<br>'
-                f'<b>Legenda automática:</b> {legenda_item}<br>'
-                f'<b>Acima:</b> {regra["acima"]} &nbsp;|&nbsp; <b>Abaixo:</b> {regra["abaixo"]}'
+                f'<div class="card-dado" style="border-left: 4px solid {cor_ev};">'
+                f'<div><span class="titulo-evento" style="color: {cor_ev};">{moeda} — {ev}</span> &nbsp;|&nbsp; {badge}</div>'
+                f'<div class="linha-card"><span class="{cls_item}">O que mede:</span> {regra["resumo"]}</div>'
+                f'<div class="linha-card"><span class="{cls_item}">Legenda automática:</span> {legenda_item}</div>'
+                f'<div class="linha-card"><span class="rot-acima">Acima:</span> {regra["acima"]} &nbsp;|&nbsp; <span class="rot-vermelho">Abaixo:</span> {regra["abaixo"]}</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
