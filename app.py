@@ -326,6 +326,31 @@ with st.expander("📋 Colar nova agenda (mantém a ordem exata copiada)", expan
             df_novo.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
             st.success(f"{len(df_novo)} evento(s) carregados na ordem exata em que foram colados.")
             st.rerun()
+
+    st.markdown("---")
+    df_backup_atual = st.session_state["df_agenda_ordem"][COLUNAS_AGENDA].fillna("")
+    st.download_button(
+        f"📥 Baixar backup (.csv) na ordem exata ({ARQ_MANUAL.name})",
+        df_backup_atual.to_csv(index=False).encode("utf-8"),
+        ARQ_MANUAL.name,
+        "text/csv",
+        key="dl_backup_ordem_exata",
+    )
+    arq_backup = st.file_uploader(
+        "Subir backup (.csv) salvo anteriormente (substitui mantendo a ordem):",
+        type=["csv"],
+        key="up_backup_ordem_exata",
+    )
+    if arq_backup is not None and st.button("Restaurar backup (.csv)"):
+        df_rest = pd.read_csv(arq_backup, dtype=str).fillna("")
+        for c in COLUNAS_AGENDA:
+            if c not in df_rest.columns:
+                df_rest[c] = ""
+        df_rest = df_rest[COLUNAS_AGENDA].reset_index(drop=True)
+        st.session_state["df_agenda_ordem"] = df_rest
+        df_rest.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
+        st.success(f"Backup restaurado na ordem exata ({len(df_rest)} evento(s)).")
+        st.rerun()
 st.markdown("### 1. Tabela na ordem exata colada (edite `Atual` e `Projeção` direto na célula)")
 df_edit = st.data_editor(
     st.session_state["df_agenda_ordem"][COLUNAS_AGENDA],
@@ -358,39 +383,50 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         moeda = str(row.get("Moeda", "")).strip()
         atual_s = str(row.get("Atual", "") or "").strip()
         proj_s = str(row.get("Projeção", "") or "").strip()
+        ant_s = str(row.get("Anterior", "") or "").strip()
 
         regra = classificar_evento_b3(ev)
         v_at = converter_numero(atual_s)
         v_pr = converter_numero(proj_s)
+        v_an = converter_numero(ant_s)
 
-        if v_at is None or v_pr is None:
+        if v_pr is not None:
+            v_ref = v_pr
+            ref_s = proj_s
+            tag_ref = ""
+        else:
+            v_ref = v_an
+            ref_s = ant_s
+            tag_ref = " ant."
+
+        if v_at is None or v_ref is None:
             aguardando_qtd += 1
             cls_item = "rot-amarelo"
             cor_ev = "#FFD600"
-            badge = '<span class="badge-neutro">Aguardando / Sem projeção</span>'
-            legenda_item = "Sem número final ou projeção preenchida — acompanhe os dois cenários abaixo."
-        elif abs(v_at - v_pr) < 1e-9:
+            badge = '<span class="badge-neutro">Aguardando divulgação</span>'
+            legenda_item = "Preencha Atual (e Projeção ou Anterior) para calcular a leitura."
+        elif abs(v_at - v_ref) < 1e-9:
             em_linha_qtd += 1
             cls_item = "rot-amarelo"
             cor_ev = "#FFD600"
-            badge = f'<span class="badge-neutro">Em linha ({atual_s} = {proj_s})</span>'
-            legenda_item = "Veio igual à projeção: sem surpresa isolada; observe os demais dados do mesmo minuto."
-        elif v_at > v_pr:
+            badge = f'<span class="badge-neutro">Em linha ({atual_s} ={tag_ref} {ref_s})</span>'
+            legenda_item = "Veio igual à referência: sem surpresa isolada; observe os demais dados do mesmo minuto."
+        elif v_at > v_ref:
             direcao_ref = regra["sinal_acima"] * fator_ativo
             if direcao_ref > 0:
                 peso_alta_ref += 1
                 cls_item = "rot-verde"
                 cor_ev = "#00E676"
-                badge = f'<span class="badge-alta">Acima ({atual_s} vs {proj_s}) • Viés ALTA {ativo_cor}</span>'
+                badge = f'<span class="badge-alta">Acima ({atual_s} vs{tag_ref} {ref_s}) • Viés ALTA {ativo_cor}</span>'
             elif direcao_ref < 0:
                 peso_baixa_ref += 1
                 cls_item = "rot-vermelho"
                 cor_ev = "#FF5252"
-                badge = f'<span class="badge-baixa">Acima ({atual_s} vs {proj_s}) • Viés BAIXA {ativo_cor}</span>'
+                badge = f'<span class="badge-baixa">Acima ({atual_s} vs{tag_ref} {ref_s}) • Viés BAIXA {ativo_cor}</span>'
             else:
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
-                badge = f'<span class="badge-neutro">Acima ({atual_s} vs {proj_s}) • Neutro</span>'
+                badge = f'<span class="badge-neutro">Acima ({atual_s} vs{tag_ref} {ref_s}) • Neutro</span>'
             legenda_item = f"Leitura imediata: {regra['acima']}."
         else:
             direcao_ref = -regra["sinal_acima"] * fator_ativo
@@ -398,23 +434,23 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 peso_alta_ref += 1
                 cls_item = "rot-verde"
                 cor_ev = "#00E676"
-                badge = f'<span class="badge-alta">Abaixo ({atual_s} vs {proj_s}) • Viés ALTA {ativo_cor}</span>'
+                badge = f'<span class="badge-alta">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés ALTA {ativo_cor}</span>'
             elif direcao_ref < 0:
                 peso_baixa_ref += 1
                 cls_item = "rot-vermelho"
                 cor_ev = "#FF5252"
-                badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs {proj_s}) • Viés BAIXA {ativo_cor}</span>'
+                badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés BAIXA {ativo_cor}</span>'
             else:
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
-                badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs {proj_s}) • Neutro</span>'
+                badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro</span>'
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
         itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev))
     if aguardando_qtd == len(itens_render):
         cor_borda = "#FFD600"
         cls_bloco = "rot-amarelo"
-        veredito = "PACOTE AGUARDANDO DIVULGAÇÃO / PROJEÇÃO"
+        veredito = "PACOTE AGUARDANDO DIVULGAÇÃO"
         interpretacao = "Prepare os níveis do Cockpit-B3 / painel-posicoes-b3 e evite clicar no primeiro segundo."
         confluencia_fazer = (
             "Se o pacote sair desfavorável ao WIN (inflação/juros para cima), mas o WIN furar um fundo perto de um muro "
