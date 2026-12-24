@@ -166,37 +166,33 @@ AGORA_BR = datetime.now(FUSO_BR)
 HOJE_STR = AGORA_BR.strftime("%Y-%m-%d")
 ARQ_MENSAL = Path(f"agenda_mensal_{AGORA_BR.strftime('%Y_%m')}.csv")
 
-AGENDA_BRASIL_DEZ_2026 = [
-    {"Data": "2026-12-01", "Hora": "10:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "PMI Industrial S&P Global (Nov)", "Atual": "43,4", "Projeção": "", "Anterior": "46,1"},
-    {"Data": "2026-12-02", "Hora": "05:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPC-Fipe (Mensal) (Nov)", "Atual": "0,50%", "Projeção": "", "Anterior": "0,44%"},
-    {"Data": "2026-12-02", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "PIB do Brasil (Anual) (Q3)", "Atual": "1,1%", "Projeção": "", "Anterior": "2,4%"},
-    {"Data": "2026-12-02", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "PIB do Brasil (Trimestral) (Q3)", "Atual": "-0,4%", "Projeção": "", "Anterior": "0,3%"},
-    {"Data": "2026-12-02", "Hora": "14:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "-1,445B", "Projeção": "", "Anterior": "-1,535B"},
-    {"Data": "2026-12-03", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Produção Industrial (Anual) (Out)", "Atual": "-2,8%", "Projeção": "-1,8%", "Anterior": "-2,0%"},
-    {"Data": "2026-12-03", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Produção Industrial (Mensal) (Out)", "Atual": "-0,2%", "Projeção": "0,5%", "Anterior": "-0,9%"},
-    {"Data": "2026-12-04", "Hora": "15:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Balança Comercial (Nov)", "Atual": "7,06B", "Projeção": "6,60B", "Anterior": "8,18B"},
-    {"Data": "2026-12-07", "Hora": "08:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IGP-DI (Mensal) (Nov)", "Atual": "1,70%", "Projeção": "", "Anterior": "1,12%"},
-    {"Data": "2026-12-07", "Hora": "08:25", "Moeda": "BR", "Import.": "★★☆", "Evento": "Boletim Focus", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Data": "2026-12-08", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Vendas no Varejo (Anual) (Out)", "Atual": "1,7%", "Projeção": "1,8%", "Anterior": "1,7%"},
-    {"Data": "2026-12-08", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Vendas no Varejo (Mensal) (Out)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,1%"},
-    {"Data": "2026-12-09", "Hora": "18:30", "Moeda": "BR", "Import.": "★★★", "Evento": "Taxa de Juros Selic", "Atual": "13,75%", "Projeção": "13,75%", "Anterior": "13,75%"},
-    {"Data": "2026-12-10", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Crescimento do Setor de Serviços (Mensal) (Out)", "Atual": "-0,4%", "Projeção": "-0,1%", "Anterior": "-0,1%"},
-    {"Data": "2026-12-11", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "IPCA Acumulado 12 meses (Anual) (Nov)", "Atual": "4,92%", "Projeção": "4,85%", "Anterior": "4,63%"},
-    {"Data": "2026-12-11", "Hora": "09:00", "Moeda": "BR", "Import.": "★★★", "Evento": "IPCA (Mensal) (Nov)", "Atual": "0,39%", "Projeção": "0,34%", "Anterior": "0,18%"},
-    {"Data": "2026-12-11", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IBC-Br (Out)", "Atual": "-0,10%", "Projeção": "0,35%", "Anterior": "-0,30%"},
-    {"Data": "2026-12-15", "Hora": "08:00", "Moeda": "BR", "Import.": "★★★", "Evento": "Ata do Copom", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Data": "2026-12-15", "Hora": "08:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IGP-10 - Índice da Inflação (Mensal) (Dez)", "Atual": "0,7%", "Projeção": "1,1%", "Anterior": "0,8%"},
-    {"Data": "2026-12-17", "Hora": "08:00", "Moeda": "BR", "Import.": "★★★", "Evento": "Relatório Trimestral de Inflação", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Data": "2026-12-23", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,23%"},
-    {"Data": "2026-12-23", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "", "Projeção": "4,64%", "Anterior": "5,08%"},
-    {"Data": "2026-12-24", "Hora": "Dia todo", "Moeda": "BR", "Import.": "★☆☆", "Evento": "Brasil - Véspera de Natal (Feriado)", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Data": "2026-12-25", "Hora": "Dia todo", "Moeda": "BR", "Import.": "★☆☆", "Evento": "Brasil - Natal (Feriado)", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Data": "2026-12-29", "Hora": "08:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IGP-M (Mensal) (Dez)", "Atual": "", "Projeção": "", "Anterior": "1,38%"},
-    {"Data": "2026-12-29", "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "Taxa de Desemprego no Brasil (Nov)", "Atual": "", "Projeção": "", "Anterior": "5,1%"},
-    {"Data": "2026-12-30", "Hora": "08:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Dívida Bruta/PIB (Mensal) (Nov)", "Atual": "", "Projeção": "", "Anterior": "83,7%"},
-    {"Data": "2026-12-30", "Hora": "14:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Índice de Evolução de Emprego do CAGED (Nov)", "Atual": "", "Projeção": "", "Anterior": "3,27K"},
-    {"Data": "2026-12-31", "Hora": "Dia todo", "Moeda": "BR", "Import.": "★☆☆", "Evento": "Brasil - Véspera de Ano Novo (Feriado)", "Atual": "", "Projeção": "", "Anterior": ""},
+AGENDA_ENVIADA_HOJE = [
+    {"Data": HOJE_STR, "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,22%"},
+    {"Data": HOJE_STR, "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "5,08%", "Projeção": "", "Anterior": "4,64%"},
+    {"Data": HOJE_STR, "Hora": "10:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Licenças de Construção (Nov)", "Atual": "1,214M", "Projeção": "1,191M", "Anterior": "1,297M"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Anual) (Nov)", "Atual": "3,4%", "Projeção": "3,4%", "Anterior": "3,3%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,2%", "Projeção": "0,2%", "Anterior": "0,3%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "PIB dos EUA (Trimestral) (Q3)", "Atual": "4,3%", "Projeção": "4,3%", "Anterior": "2,2%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "181K", "Projeção": "190K", "Anterior": "181K"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Gastos Pessoais (Mensal) (Nov)", "Atual": "0,4%", "Projeção": "0,3%", "Anterior": "0,2%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,3%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Anual) (Nov)", "Atual": "3,8%", "Projeção": "3,7%", "Anterior": "3,9%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Núcleo de Preços PCE (Q3)", "Atual": "2,60%", "Projeção": "2,50%", "Anterior": "3,30%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços do PIB (Trimestral) (Q3)", "Atual": "2,0%", "Projeção": "1,8%", "Anterior": "6,1%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-1,6%", "Projeção": "-0,7%", "Anterior": "0,1%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Núcleo de Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-0,2%", "Projeção": "0,4%", "Anterior": "0,5%"},
+    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "1.652K", "Projeção": "", "Anterior": "1.671K"},
+    {"Data": HOJE_STR, "Hora": "12:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Venda de Casas Novas (Nov)", "Atual": "562K", "Projeção": "655K", "Anterior": "632K"},
+    {"Data": HOJE_STR, "Hora": "12:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Vendas de Casas Novas (Mensal) (Nov)", "Atual": "-11,1%", "Projeção": "", "Anterior": "2,8%"},
+    {"Data": HOJE_STR, "Hora": "12:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Estoques de Petróleo Bruto", "Atual": "0,828M", "Projeção": "-0,900M", "Anterior": "-2,074M"},
+    {"Data": HOJE_STR, "Hora": "12:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Estoques de Petróleo em Cushing", "Atual": "1,218M", "Projeção": "", "Anterior": "-0,257M"},
+    {"Data": HOJE_STR, "Hora": "14:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "-2,843B", "Projeção": "", "Anterior": "-1,515B"},
+    {"Data": HOJE_STR, "Hora": "15:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "477", "Projeção": "", "Anterior": "476"},
+    {"Data": HOJE_STR, "Hora": "15:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Contagem Total de Sondas dos EUA por Baker Hughes", "Atual": "614", "Projeção": "", "Anterior": "612"},
+    {"Data": HOJE_STR, "Hora": "15:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Leilão TIPS a 5 anos", "Atual": "2,712%", "Projeção": "", "Anterior": "2,367%"},
+    {"Data": HOJE_STR, "Hora": "15:30", "Moeda": "US", "Import.": "★★☆", "Evento": "GDPNow do Fed de Atlanta (Q4)", "Atual": "0,8%", "Projeção": "1,5%", "Anterior": "1,5%"},
 ]
+
 
 TRADUCAO_SEMANAL = {
     "CORE PCE PRICE INDEX M/M": "Núcleo do Índice de Preços PCE (Mensal)",
@@ -310,7 +306,7 @@ def mesclar_e_salvar_mensal(df_base, df_novo):
 st.title("📅 Agenda Econômica B3 • Leitura Automática (WIN e WDO)")
 st.caption("Agenda do Brasil (BR) já carregada + feed semanal automático (USD/BRL, cache de 1h). Preencha apenas a coluna Atual quando precisar.")
 
-df_br_fixo = pd.DataFrame(AGENDA_BRASIL_DEZ_2026, columns=COLUNAS_AGENDA)
+df_br_fixo = pd.DataFrame(AGENDA_BRASIL_DEZ_2026 + AGENDA_ENVIADA_HOJE, columns=COLUNAS_AGENDA)
 df_salvo = mesclar_e_salvar_mensal(df_br_fixo, carregar_banco_mensal())
 df_online = buscar_semana_online()
 
