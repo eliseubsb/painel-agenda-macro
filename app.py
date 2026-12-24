@@ -309,10 +309,12 @@ st.caption("Agenda do Brasil (BR) já carregada + feed semanal automático (USD/
 base_br = globals().get("AGENDA_BRASIL_DEZ_2026", [])
 base_hoje = globals().get("AGENDA_ENVIADA_HOJE", [])
 df_br_fixo = pd.DataFrame(base_br + base_hoje, columns=COLUNAS_AGENDA)
+df_salvo = mesclar_e_salvar_mensal(df_br_fixo, carregar_banco_mensal())
 df_online = buscar_semana_online()
 
 if not df_online.empty:
     df_mes = mesclar_e_salvar_mensal(df_salvo, df_online)
+
     status_fonte = f"Feed semanal automático ativo ({len(df_online)} evento(s) nesta semana) • Acumulado no mês: {len(df_mes)}"
 else:
     df_mes = df_salvo
