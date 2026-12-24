@@ -2,12 +2,11 @@ import re
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import requests
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Agenda Econômica B3 • Leitura Automática WIN / WDO",
+    page_title="Agenda Econômica B3 • Manual (Ordem Original)",
     page_icon="📅",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -65,10 +64,10 @@ REGRAS_B3 = [
         "WIN: apoio de ALTA (alívio no DI1) | WDO: viés de BAIXA",
     ),
     (
-        ("IPCA", "PCE", "CPI", "PPI", "IGP", "IPC-", "INFLA", "PRICE", "PREÇOS", "PRECOS"),
+        ("IPCA", "PCE", "CPI", "PPI", "IGP", "IPC-", "INFLA", "PRICE", "PREÇOS", "PRECOS", "TIPS"),
         "inflacao",
         -1,
-        "Pressão de preços: acima da projeção tende a puxar juros (DI1 / Treasuries) para cima, pressionando WIN e apoiando WDO.",
+        "Pressão de preços/juros reais: acima da projeção tende a puxar juros (DI1 / Treasuries) para cima, pressionando WIN e apoiando WDO.",
         "WIN: pressão de BAIXA | WDO: apoio de ALTA (juros sobem)",
         "WIN: apoio de ALTA | WDO: alívio de BAIXA (juros cedem)",
     ),
@@ -81,7 +80,7 @@ REGRAS_B3 = [
         "WIN: pressão de BAIXA | WDO: apoio de ALTA (emprego apertado)",
     ),
     (
-        ("PIB", "GDP", "BENS DUR", "DURABLE", "GASTOS", "CONSUMO", "RENDA", "LICEN", "RETAIL", "VAREJO", "PAYROLL", "NFP", "PMI", "ISM", "IBC-BR", "SERVIÇOS", "INDUSTRIAL"),
+        ("PIB", "GDP", "BENS DUR", "DURAV", "DURABLE", "GASTOS", "CONSUMO", "RENDA", "LICEN", "CASAS", "RETAIL", "VAREJO", "PAYROLL", "NFP", "PMI", "ISM", "IBC-BR", "SERVIÇOS", "INDUSTRIAL"),
         "atividade",
         -1,
         "Força de atividade e consumo: número forte sustenta juros/dólar firme; número fraco traz alívio de juros, salvo medo de recessão.",
@@ -97,7 +96,6 @@ REGRA_PADRAO = (
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
 )
-
 def classificar_evento_b3(nome_evento):
     up = str(nome_evento).upper()
     for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo in REGRAS_B3:
@@ -160,229 +158,140 @@ def nota_janela_horario(hora_str):
         "Janela com ações à vista abertas (>= 10h00 BRT): leia o conjunto inteiro que saiu neste minuto "
         "(não um dado isolado) e aguarde o fechamento do primeiro candle de 5Min antes de clicar."
     )
-COLUNAS_AGENDA = ["Data", "Hora", "Moeda", "Import.", "Evento", "Atual", "Projeção", "Anterior"]
+
+COLUNAS_AGENDA = ["Hora", "Moeda", "Evento", "Atual", "Projeção", "Anterior"]
 FUSO_BR = ZoneInfo("America/Sao_Paulo")
 AGORA_BR = datetime.now(FUSO_BR)
-HOJE_STR = AGORA_BR.strftime("%Y-%m-%d")
-ARQ_MENSAL = Path(f"agenda_mensal_{AGORA_BR.strftime('%Y_%m')}.csv")
+ARQ_MANUAL = Path(f"agenda_manual_{AGORA_BR.strftime('%Y_%m_%d')}.csv")
 
-AGENDA_ENVIADA_HOJE = [
-    {"Data": HOJE_STR, "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,22%"},
-    {"Data": HOJE_STR, "Hora": "09:00", "Moeda": "BR", "Import.": "★★☆", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "5,08%", "Projeção": "", "Anterior": "4,64%"},
-    {"Data": HOJE_STR, "Hora": "10:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Licenças de Construção (Nov)", "Atual": "1,214M", "Projeção": "1,191M", "Anterior": "1,297M"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Anual) (Nov)", "Atual": "3,4%", "Projeção": "3,4%", "Anterior": "3,3%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Núcleo do Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,2%", "Projeção": "0,2%", "Anterior": "0,3%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "PIB dos EUA (Trimestral) (Q3)", "Atual": "4,3%", "Projeção": "4,3%", "Anterior": "2,2%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★★", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "181K", "Projeção": "190K", "Anterior": "181K"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Gastos Pessoais (Mensal) (Nov)", "Atual": "0,4%", "Projeção": "0,3%", "Anterior": "0,2%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,3%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços PCE (Anual) (Nov)", "Atual": "3,8%", "Projeção": "3,7%", "Anterior": "3,9%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Núcleo de Preços PCE (Q3)", "Atual": "2,60%", "Projeção": "2,50%", "Anterior": "3,30%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Índice de Preços do PIB (Trimestral) (Q3)", "Atual": "2,0%", "Projeção": "1,8%", "Anterior": "6,1%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-1,6%", "Projeção": "-0,7%", "Anterior": "0,1%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Núcleo de Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-0,2%", "Projeção": "0,4%", "Anterior": "0,5%"},
-    {"Data": HOJE_STR, "Hora": "10:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "1.652K", "Projeção": "", "Anterior": "1.671K"},
-    {"Data": HOJE_STR, "Hora": "12:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Venda de Casas Novas (Nov)", "Atual": "562K", "Projeção": "655K", "Anterior": "632K"},
-    {"Data": HOJE_STR, "Hora": "12:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Vendas de Casas Novas (Mensal) (Nov)", "Atual": "-11,1%", "Projeção": "", "Anterior": "2,8%"},
-    {"Data": HOJE_STR, "Hora": "12:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Estoques de Petróleo Bruto", "Atual": "0,828M", "Projeção": "-0,900M", "Anterior": "-2,074M"},
-    {"Data": HOJE_STR, "Hora": "12:30", "Moeda": "US", "Import.": "★★☆", "Evento": "Estoques de Petróleo em Cushing", "Atual": "1,218M", "Projeção": "", "Anterior": "-0,257M"},
-    {"Data": HOJE_STR, "Hora": "14:30", "Moeda": "BR", "Import.": "★★☆", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "-2,843B", "Projeção": "", "Anterior": "-1,515B"},
-    {"Data": HOJE_STR, "Hora": "15:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "477", "Projeção": "", "Anterior": "476"},
-    {"Data": HOJE_STR, "Hora": "15:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Contagem Total de Sondas dos EUA por Baker Hughes", "Atual": "614", "Projeção": "", "Anterior": "612"},
-    {"Data": HOJE_STR, "Hora": "15:00", "Moeda": "US", "Import.": "★★☆", "Evento": "Leilão TIPS a 5 anos", "Atual": "2,712%", "Projeção": "", "Anterior": "2,367%"},
-    {"Data": HOJE_STR, "Hora": "15:30", "Moeda": "US", "Import.": "★★☆", "Evento": "GDPNow do Fed de Atlanta (Q4)", "Atual": "0,8%", "Projeção": "1,5%", "Anterior": "1,5%"},
+AGENDA_INICIAL = [
+    {"Hora": "09:00", "Moeda": "BR", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,22%"},
+    {"Hora": "09:00", "Moeda": "BR", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "5,08%", "Projeção": "", "Anterior": "4,64%"},
+    {"Hora": "10:00", "Moeda": "US", "Evento": "Licenças de Construção (Nov)", "Atual": "1,214M", "Projeção": "1,191M", "Anterior": "1,297M"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Núcleo do Índice de Preços PCE (Anual) (Nov)", "Atual": "3,4%", "Projeção": "3,4%", "Anterior": "3,3%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Núcleo do Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,2%", "Projeção": "0,2%", "Anterior": "0,3%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "PIB dos EUA (Trimestral) (Q3)", "Atual": "4,3%", "Projeção": "4,3%", "Anterior": "2,2%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "181K", "Projeção": "190K", "Anterior": "181K"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Gastos Pessoais (Mensal) (Nov)", "Atual": "0,4%", "Projeção": "0,3%", "Anterior": "0,2%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Índice de Preços PCE (Mensal) (Nov)", "Atual": "0,1%", "Projeção": "0,1%", "Anterior": "0,3%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Índice de Preços PCE (Anual) (Anual) (Nov)", "Atual": "3,8%", "Projeção": "3,7%", "Anterior": "3,9%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Núcleo de Preços PCE (Q3)", "Atual": "2,60%", "Projeção": "2,50%", "Anterior": "3,30%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Índice de Preços do PIB (Trimestral) (Q3)", "Atual": "2,0%", "Projeção": "1,8%", "Anterior": "6,1%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos de Bens Duravéis (Mensal) (Nov)", "Atual": "-1,6%", "Projeção": "-0,7%", "Anterior": "0,1%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Núcleo de Pedidos de Bens Duráveis (Mensal) (Nov)", "Atual": "-0,2%", "Projeção": "0,4%", "Anterior": "0,5%"},
+    {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "1.652K", "Projeção": "", "Anterior": "1.671K"},
+    {"Hora": "12:00", "Moeda": "US", "Evento": "Venda de Casas Novas (Nov)", "Atual": "562K", "Projeção": "655K", "Anterior": "632K"},
+    {"Hora": "12:00", "Moeda": "US", "Evento": "Vendas de Casas Novas (Mensal) (Nov)", "Atual": "-11,1%", "Projeção": "", "Anterior": "2,8%"},
+    {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Petróleo Bruto", "Atual": "0,828M", "Projeção": "-0,900M", "Anterior": "-2,074M"},
+    {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Petróleo em Cushing", "Atual": "1,218M", "Projeção": "", "Anterior": "-0,257M"},
+    {"Hora": "14:30", "Moeda": "BR", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "-2,843B", "Projeção": "", "Anterior": "-1,515B"},
+    {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "477", "Projeção": "", "Anterior": "476"},
+    {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem Total de Sondas dos EUA por Baker Hughes", "Atual": "614", "Projeção": "", "Anterior": "612"},
+    {"Hora": "15:00", "Moeda": "US", "Evento": "Leilão TIPS a 5 anos", "Atual": "2,712%", "Projeção": "", "Anterior": "2,367%"},
+    {"Hora": "15:30", "Moeda": "US", "Evento": "GDPNow do Fed de Atlanta (Q4)", "Atual": "0,8%", "Projeção": "1,5%", "Anterior": "1,5%"},
 ]
+def interpretar_texto_colado(texto_bruto):
+    padrao_hora = re.compile(r"^\d{2}:\d{2}$")
+    linhas = [ln.rstrip("\r") for ln in str(texto_bruto or "").splitlines()]
+    linhas = [ln for ln in linhas if ln.strip() != ""]
+    itens = []
+    i = 0
+    while i < len(linhas):
+        ln_strip = linhas[i].strip()
+        if not padrao_hora.match(ln_strip):
+            i += 1
+            continue
+        hora = ln_strip
+        if i + 2 >= len(linhas):
+            break
+        moeda = linhas[i + 1].strip()
+        evento = re.sub(r"\s+", " ", linhas[i + 2].strip())
+        i += 3
 
+        brutos_vals = []
+        while i < len(linhas) and not padrao_hora.match(linhas[i].strip()):
+            partes_tab = linhas[i].split("\t")
+            for p in partes_tab:
+                brutos_vals.append(p.strip())
+            i += 1
 
-TRADUCAO_SEMANAL = {
-    "CORE PCE PRICE INDEX M/M": "Núcleo do Índice de Preços PCE (Mensal)",
-    "CORE PCE PRICE INDEX Y/Y": "Núcleo do Índice de Preços PCE (Anual)",
-    "PCE PRICE INDEX M/M": "Índice de Preços PCE (Mensal)",
-    "PCE PRICE INDEX Y/Y": "Índice de Preços PCE (Anual)",
-    "CORE CPI M/M": "IPC-núcleo EUA (Mensal)",
-    "CORE CPI Y/Y": "IPC-núcleo EUA (Anual)",
-    "CPI M/M": "IPC EUA (Mensal)",
-    "CPI Y/Y": "IPC EUA (Anual)",
-    "CORE PPI M/M": "Núcleo do IPP EUA (Mensal)",
-    "PPI M/M": "IPP EUA (Mensal)",
-    "UNEMPLOYMENT CLAIMS": "Pedidos Iniciais por Seguro-Desemprego",
-    "CONTINUING CLAIMS": "Pedidos Contínuos por Seguro-Desemprego",
-    "NON-FARM EMPLOYMENT CHANGE": "Relatório de Emprego (Payroll) não-agrícola",
-    "ADP NON-FARM EMPLOYMENT CHANGE": "Variação de Empregos Privados ADP",
-    "UNEMPLOYMENT RATE": "Taxa de Desemprego nos EUA",
-    "AVERAGE HOURLY EARNINGS M/M": "Ganho Médio por Hora Trabalhada (Mensal)",
-    "ADVANCE GDP Q/Q": "PIB dos EUA - Prévia (Trimestral)",
-    "PRELIM GDP Q/Q": "PIB dos EUA - Preliminar (Trimestral)",
-    "FINAL GDP Q/Q": "PIB dos EUA - Final (Trimestral)",
-    "CORE RETAIL SALES M/M": "Núcleo das Vendas no Varejo (Mensal)",
-    "RETAIL SALES M/M": "Vendas no Varejo (Mensal)",
-    "CORE DURABLE GOODS ORDERS M/M": "Núcleo de Pedidos de Bens Duráveis (Mensal)",
-    "DURABLE GOODS ORDERS M/M": "Pedidos de Bens Duráveis (Mensal)",
-    "ISM MANUFACTURING PMI": "PMI Industrial ISM",
-    "ISM SERVICES PMI": "PMI de Serviços ISM",
-    "FEDERAL FUNDS RATE": "Taxa-Alvo de Fundos Fed",
-    "FOMC STATEMENT": "Declaração do FOMC",
-    "FOMC PRESS CONFERENCE": "Coletiva de Imprensa FOMC",
-    "JOLTS JOB OPENINGS": "Ofertas de Emprego JOLTS",
-    "PERSONAL SPENDING M/M": "Gastos Pessoais (Mensal)",
-    "PERSONAL INCOME M/M": "Renda Pessoal (Mensal)",
-    "BUILDING PERMITS": "Licenças de Construção",
-    "CB CONSUMER CONFIDENCE": "Confiança do Consumidor CB",
-    "PRELIM UOM CONSUMER SENTIMENT": "Percepção do Consumidor Michigan (Prelim.)",
-}
-def traduzir_evento_feed(titulo):
-    limpo = str(titulo or "").strip()
-    return TRADUCAO_SEMANAL.get(limpo.upper(), limpo)
+        while brutos_vals and brutos_vals[-1] == "":
+            brutos_vals.pop()
 
-@st.cache_data(ttl=3600)
-def buscar_semana_online():
-    mapa_imp = {"High": "★★★", "Medium": "★★☆", "Low": "★☆☆"}
-    linhas = []
-    try:
-        host_feed = ".".join(["nfs", "faireconomy", "media"])
-        url_feed = f"https://{host_feed}/ff_calendar_thisweek.json"
-        r = requests.get(url_feed, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
-        if r.status_code == 200 and r.text.lstrip().startswith("["):
-            for item in r.json():
-                moeda = str(item.get("country", "")).upper()
-                if moeda not in ("USD", "BRL"):
-                    continue
-                dt_raw = item.get("date", "")
-                if not dt_raw:
-                    continue
-                dt_br = datetime.fromisoformat(dt_raw.replace("Z", "+00:00")).astimezone(FUSO_BR)
-                linhas.append({
-                    "Data": dt_br.strftime("%Y-%m-%d"),
-                    "Hora": dt_br.strftime("%H:%M"),
-                    "Moeda": "US" if moeda == "USD" else "BR",
-                    "Import.": mapa_imp.get(item.get("impact", ""), "★☆☆"),
-                    "Evento": traduzir_evento_feed(item.get("title", "")),
-                    "Atual": str(item.get("actual", "") or "").strip(),
-                    "Projeção": str(item.get("forecast", "") or "").strip(),
-                    "Anterior": str(item.get("previous", "") or "").strip(),
-                })
-    except Exception:
-        pass
-    return pd.DataFrame(linhas, columns=COLUNAS_AGENDA)
+        if len(brutos_vals) >= 3:
+            atual, proj, ant = brutos_vals[0], brutos_vals[1], brutos_vals[2]
+        elif len(brutos_vals) == 2:
+            atual, proj, ant = brutos_vals[0], "", brutos_vals[1]
+        elif len(brutos_vals) == 1:
+            atual, proj, ant = brutos_vals[0], "", ""
+        else:
+            atual, proj, ant = "", "", ""
 
-def carregar_banco_mensal():
-    if ARQ_MENSAL.exists():
+        itens.append({
+            "Hora": hora,
+            "Moeda": moeda,
+            "Evento": evento,
+            "Atual": atual,
+            "Projeção": proj,
+            "Anterior": ant,
+        })
+    return pd.DataFrame(itens, columns=COLUNAS_AGENDA)
+
+def carregar_agenda_salva():
+    if ARQ_MANUAL.exists():
         try:
-            df_m = pd.read_csv(ARQ_MENSAL, dtype=str).fillna("")
+            df_s = pd.read_csv(ARQ_MANUAL, dtype=str).fillna("")
             for c in COLUNAS_AGENDA:
-                if c not in df_m.columns:
-                    df_m[c] = ""
-            return df_m[COLUNAS_AGENDA]
+                if c not in df_s.columns:
+                    df_s[c] = ""
+            if not df_s.empty:
+                return df_s[COLUNAS_AGENDA]
         except Exception:
             pass
-    return pd.DataFrame(columns=COLUNAS_AGENDA)
+    return pd.DataFrame(AGENDA_INICIAL, columns=COLUNAS_AGENDA)
 
-def mesclar_e_salvar_mensal(df_base, df_novo):
-    partes = [d for d in (df_base, df_novo) if d is not None and not d.empty]
-    if not partes:
-        return pd.DataFrame(columns=COLUNAS_AGENDA)
-    tudo = pd.concat(partes, ignore_index=True).fillna("")
-    for c in COLUNAS_AGENDA:
-        tudo[c] = tudo[c].astype(str).str.strip()
-    tudo = tudo[tudo["Evento"] != ""].copy()
-    tudo["_chave"] = tudo["Data"] + "|" + tudo["Hora"] + "|" + tudo["Moeda"] + "|" + tudo["Evento"].str.upper()
+st.title("📅 Agenda Econômica B3 • Entrada Manual (Ordem Exata Colada)")
+st.caption("Sem busca automática e sem ordenação alfabética: mantém exatamente a sequência em que você colou os eventos.")
 
-    registros = {}
-    for _, r in tudo.iterrows():
-        ch = r["_chave"]
-        if ch not in registros:
-            registros[ch] = {c: r[c] for c in COLUNAS_AGENDA}
+if "df_agenda_ordem" not in st.session_state:
+    st.session_state["df_agenda_ordem"] = carregar_agenda_salva()
+
+with st.expander("📋 Colar nova agenda (mantém a ordem exata copiada)", expanded=False):
+    texto_colado = st.text_area(
+        "Cole aqui os eventos no formato Hora / Moeda / Evento / Atual / Projeção / Anterior:",
+        height=200,
+        key="caixa_cola_agenda",
+    )
+    if st.button("Aplicar lista colada na ordem exata"):
+        df_novo = interpretar_texto_colado(texto_colado)
+        if df_novo.empty:
+            st.warning("Nenhum bloco iniciado por horário HH:MM foi reconhecido no texto colado.")
         else:
-            for c in ("Import.", "Atual", "Projeção", "Anterior"):
-                if r[c] != "":
-                    registros[ch][c] = r[c]
-
-    df_final = pd.DataFrame(list(registros.values()), columns=COLUNAS_AGENDA)
-    if not df_final.empty:
-        df_final = df_final.sort_values(["Data", "Hora", "Moeda", "Evento"]).reset_index(drop=True)
-    df_final.to_csv(ARQ_MENSAL, index=False, encoding="utf-8")
-    return df_final
-
-st.title("📅 Agenda Econômica B3 • Leitura Automática (WIN e WDO)")
-st.caption("Agenda do Brasil (BR) já carregada + feed semanal automático (USD/BRL, cache de 1h). Preencha apenas a coluna Atual quando precisar.")
-
-base_br = globals().get("AGENDA_BRASIL_DEZ_2026", [])
-base_hoje = globals().get("AGENDA_ENVIADA_HOJE", [])
-df_br_fixo = pd.DataFrame(base_br + base_hoje, columns=COLUNAS_AGENDA)
-df_salvo = mesclar_e_salvar_mensal(df_br_fixo, carregar_banco_mensal())
-df_online = buscar_semana_online()
-
-if not df_online.empty:
-    df_mes = mesclar_e_salvar_mensal(df_salvo, df_online)
-
-    status_fonte = f"Feed semanal automático ativo ({len(df_online)} evento(s) nesta semana) • Acumulado no mês: {len(df_mes)}"
-else:
-    df_mes = df_salvo
-    status_fonte = f"Feed semanal indisponível/em limite agora • Eventos salvos no mês: {len(df_mes)}"
-
-st.caption(status_fonte)
-
-col_f1, col_f2, col_f3 = st.columns([1.3, 1.2, 1.5])
-with col_f1:
-    visao = st.selectbox("Período exibido:", ["Semana atual", "Hoje", "Mês salvo completo"])
-with col_f2:
-    filtro_imp = st.multiselect("Importância:", ["★★★", "★★☆", "★☆☆"], default=["★★★", "★★☆", "★☆☆"])
-with col_f3:
-    if st.button("🔄 Sincronizar Feed Semanal (cache 1h)"):
-        st.cache_data.clear()
-        st.rerun()
-
-if visao == "Semana atual":
-    datas_sem = set(df_online["Data"].unique()) if not df_online.empty else set()
-    datas_sem.add(HOJE_STR)
-    df_vis = df_mes[df_mes["Data"].isin(datas_sem)].copy()
-elif visao == "Hoje":
-    df_vis = df_mes[df_mes["Data"] == HOJE_STR].copy()
-    if df_vis.empty and not df_mes.empty:
-        st.info(f"Sem eventos listados especificamente para {HOJE_STR}; exibindo o mês salvo.")
-        df_vis = df_mes.copy()
-else:
-    df_vis = df_mes.copy()
-
-if filtro_imp and not df_vis.empty:
-    df_vis = df_vis[df_vis["Import."].isin(filtro_imp)].reset_index(drop=True)
-st.markdown("### 1. Preencha apenas a coluna `Atual` (os eventos já vêm carregados)")
+            st.session_state["df_agenda_ordem"] = df_novo
+            df_novo.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
+            st.success(f"{len(df_novo)} evento(s) carregados na ordem exata em que foram colados.")
+            st.rerun()
+st.markdown("### 1. Tabela na ordem exata colada (edite `Atual` e `Projeção` direto na célula)")
 df_edit = st.data_editor(
-    df_vis[COLUNAS_AGENDA],
+    st.session_state["df_agenda_ordem"][COLUNAS_AGENDA],
     use_container_width=True,
     hide_index=True,
-    num_rows="fixed",
-    disabled=["Data", "Hora", "Moeda", "Import.", "Evento", "Projeção", "Anterior"],
-    key="editor_atual_rapido",
+    num_rows="dynamic",
+    column_config={"_index": None},
+    key="editor_ordem_exata",
 )
 
-if st.button("💾 Salvar valores de Atual no mês"):
-    df_mes = mesclar_e_salvar_mensal(df_mes, df_edit)
-    st.success(f"Salvo em {ARQ_MENSAL.name} ({len(df_mes)} evento(s) no mês).")
+if st.button("💾 Salvar valores atualizados"):
+    df_salvar = df_edit[COLUNAS_AGENDA].fillna("")
+    st.session_state["df_agenda_ordem"] = df_salvar
+    df_salvar.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
+    st.success(f"Salvo em {ARQ_MANUAL.name} preservando a ordem exata ({len(df_salvar)} linha(s)).")
 
-with st.expander("🛠️ Backup mensal (.csv)", expanded=False):
-    arq_imp = st.file_uploader("Carregar backup mensal (.csv):", type=["csv"], key="up_agenda_mes")
-    if arq_imp is not None:
-        df_up = pd.read_csv(arq_imp, dtype=str).fillna("")
-        for c in COLUNAS_AGENDA:
-            if c not in df_up.columns:
-                df_up[c] = ""
-        df_mes = mesclar_e_salvar_mensal(df_mes, df_up[COLUNAS_AGENDA])
-        st.success(f"Backup mesclado ({len(df_mes)} evento(s) salvos).")
-    if not df_mes.empty:
-        st.download_button(
-            f"📥 Baixar {ARQ_MENSAL.name}",
-            df_mes.to_csv(index=False).encode("utf-8"),
-            ARQ_MENSAL.name,
-            "text/csv",
-            key="dl_agenda_mes",
-        )
-
-st.markdown("### 2. Leitura automática por data/horário e legenda de cada dado")
+st.markdown("### 2. Leitura automática por horário e legenda de cada dado (na ordem colada)")
 df_valid = df_edit[df_edit["Evento"].astype(str).str.strip() != ""].copy()
 
-for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
-    moedas_bloco = ", ".join(sorted(grupo["Moeda"].astype(str).unique()))
+for hora, grupo in df_valid.groupby("Hora", sort=False):
+    moedas_bloco = ", ".join(dict.fromkeys(grupo["Moeda"].astype(str).tolist()))
     peso_win_alta = 0
     peso_win_baixa = 0
     em_linha_qtd = 0
@@ -392,18 +301,16 @@ for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
     for _, row in grupo.iterrows():
         ev = str(row.get("Evento", "")).strip()
         moeda = str(row.get("Moeda", "")).strip()
-        imp = str(row.get("Import.", "")).strip()
         atual_s = str(row.get("Atual", "") or "").strip()
         proj_s = str(row.get("Projeção", "") or "").strip()
 
-        peso_imp = 2 if imp == "★★★" else 1
         regra = classificar_evento_b3(ev)
         v_at = converter_numero(atual_s)
         v_pr = converter_numero(proj_s)
 
         if v_at is None or v_pr is None:
             aguardando_qtd += 1
-            badge = '<span class="badge-neutro">Aguardando</span>'
+            badge = '<span class="badge-neutro">Aguardando / Sem projeção</span>'
             legenda_item = "Sem número final ou projeção preenchida — acompanhe os dois cenários abaixo."
         elif abs(v_at - v_pr) < 1e-9:
             em_linha_qtd += 1
@@ -412,25 +319,25 @@ for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
         elif v_at > v_pr:
             direcao_win = regra["sinal_acima"]
             if direcao_win > 0:
-                peso_win_alta += peso_imp
+                peso_win_alta += 1
             elif direcao_win < 0:
-                peso_win_baixa += peso_imp
+                peso_win_baixa += 1
             badge = f'<span class="badge-alta">Acima ({atual_s} vs {proj_s})</span>'
             legenda_item = f"Leitura imediata: {regra['acima']}."
         else:
             direcao_win = -regra["sinal_acima"]
             if direcao_win > 0:
-                peso_win_alta += peso_imp
+                peso_win_alta += 1
             elif direcao_win < 0:
-                peso_win_baixa += peso_imp
+                peso_win_baixa += 1
             badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs {proj_s})</span>'
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
-        itens_render.append((moeda, imp, ev, badge, regra, legenda_item))
+        itens_render.append((moeda, ev, badge, regra, legenda_item))
 
     if aguardando_qtd == len(itens_render):
         cor_borda = "#FFD600"
-        veredito = "PACOTE AGUARDANDO DIVULGAÇÃO"
+        veredito = "PACOTE AGUARDANDO DIVULGAÇÃO / PROJEÇÃO"
         interpretacao = "Prepare os níveis do Cockpit-B3 / painel-posicoes-b3 e evite clicar no primeiro segundo."
         confluencia_fazer = (
             "Se o pacote sair desfavorável ao WIN (inflação/juros para cima), mas o WIN furar um fundo perto de um muro "
@@ -502,7 +409,7 @@ for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
 
     st.markdown(
         f'<div class="card-bloco" style="border-left: 4px solid {cor_borda};">'
-        f'<b>🕒 {data_ev} às {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</b><br>'
+        f'<b>🕒 Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</b><br>'
         f'• <b>Interpretação do conjunto:</b> {interpretacao}<br>'
         f'• <b>Regra da janela:</b> {nota_janela_horario(hora)}<br>'
         f'• <b>Confluência final — o que observar (absorção):</b> {confluencia_fazer}<br>'
@@ -511,11 +418,11 @@ for (data_ev, hora), grupo in df_valid.groupby(["Data", "Hora"], sort=True):
         unsafe_allow_html=True,
     )
 
-    with st.expander(f"Ver legenda individual dos {len(itens_render)} dado(s) de {data_ev} às {hora}", expanded=(len(itens_render) <= 3)):
-        for moeda, imp, ev, badge, regra, legenda_item in itens_render:
+    with st.expander(f"Ver legenda individual dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
+        for moeda, ev, badge, regra, legenda_item in itens_render:
             st.markdown(
                 f'<div class="card-dado">'
-                f'<b>{moeda} • {imp} — {ev}</b> &nbsp;|&nbsp; {badge}<br>'
+                f'<b>{moeda} — {ev}</b> &nbsp;|&nbsp; {badge}<br>'
                 f'<b>O que mede:</b> {regra["resumo"]}<br>'
                 f'<b>Legenda automática:</b> {legenda_item}<br>'
                 f'<b>Acima:</b> {regra["acima"]} &nbsp;|&nbsp; <b>Abaixo:</b> {regra["abaixo"]}'
