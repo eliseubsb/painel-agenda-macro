@@ -961,8 +961,7 @@ with st.expander(f"🧭 Checklist rápido de absorção no 5Min (base: {ativo_co
         f'<div class="linha-card"><span class="rot-verde">Notícia de BAIXA no {ativo_cor} absorvida:</span> varre mínima, deixa pavio inferior e fecha de volta acima da máxima do candle de impacto (stop abaixo da mínima).</div>'
         f'<div class="linha-card"><span class="rot-vermelho">Notícia de ALTA no {ativo_cor} absorvida:</span> varre máxima, deixa pavio superior e fecha de volta abaixo da mínima do candle de impacto (stop acima da máxima).</div>'
         f'<div class="linha-card"><span class="rot-amarelo">Descartar virada se:</span> candle de 5Min fechar cheio no extremo sem pavio e WIN + IFNC romperem juntos contra {outro_ativo}.</div>'
-        f'</div>',
-        unsafe_allow_html=True,
+        f'</div>',unsafe_allow_html=True,
     )
 
 st.markdown(f"### 2. {dia_atual} — Leitura por horário BR e US (cores base: {ativo_cor})")
