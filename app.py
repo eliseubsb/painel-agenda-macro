@@ -256,9 +256,10 @@ ARQ_SEMANAL = Path("agenda_semanal.csv")
 ARQ_RESUMO_BC = "resumo_bc.json"
 
 TERMOS_HAWKISH = (
-    "desancorad", "piora", "acima da meta", "serviços subjacentes",
-    "pressão inflacionária", "mercado de trabalho apertado", "risco fiscal",
-    "cautela adicional", "aperto", "elevação", "mais contracionista",
+    "desancorad", "piora", "acima da meta", "serviços",
+    "pressão inflacionária", "pressões inflacionárias", "risco fiscal",
+    "cautela", "aperto", "mais contracionista", "assimetria altista",
+    "restrição monetária maior", "por mais tempo", "choques de oferta", "6x1",
 )
 
 TERMOS_DOVISH = (
@@ -513,21 +514,57 @@ def resumir_ata_copom(texto):
     low = texto.lower()
     pts_hawk = sum(low.count(t) for t in TERMOS_HAWKISH)
     pts_dove = sum(low.count(t) for t in TERMOS_DOVISH)
+    destaques = []
+
+    m_selic = re.search(r"Selic em\s*(\d+,\d+%\s*a\.a\.)", texto, flags=re.IGNORECASE)
+    if m_selic:
+        destaques.append(f"Decisão: Selic mantida em {m_selic.group(1)}.")
+
+    m_ref = re.search(
+        r"2026,\s*2027.*?são,\s*respectivamente,\s*(\d+,\d+%),\s*(\d+,\d+%),\s*e\s*(\d+,\d+%)",
+        re.sub(r"\s+", " ", texto),
+        flags=re.IGNORECASE,
+    )
+    if m_ref:
+        destaques.append(
+            f"Projeção IPCA (cenário de referência): 2026 = {m_ref.group(1)} | "
+            f"2027 = {m_ref.group(2)} | 2º tri 2028 = {m_ref.group(3)}."
+        )
+
     frases = [
         re.sub(r"\s+", " ", f).strip()
         for f in re.split(r"(?<=[.!?])\s+|\n+", texto)
-        if 45 <= len(f.strip()) <= 320
+        if 45 <= len(f.strip()) <= 340
     ]
-    chaves_frase = ("selic", "meta", "expectativa", "fiscal", "serviço", "próxima reunião", "cautela")
-    destaques = [f for f in frases if any(k in f.lower() for k in chaves_frase)][:5]
+    chaves_frase = ("por mais tempo", "assimetria altista", "6x1", "el niño", "oriente médio", "cautela")
+    for f in frases:
+        if any(k in f.lower() for k in chaves_frase) and f not in destaques:
+            destaques.append(f)
+        if len(destaques) >= 6:
+            break
     return pts_hawk, pts_dove, destaques
 
 def resumir_boletim_focus(texto):
     achados = []
-    for ind in ("IPCA", "Selic", "PIB", "Câmbio"):
-        m = re.search(rf"{ind}[^\n]{{0,90}}", texto, flags=re.IGNORECASE)
-        if m:
-            achados.append(re.sub(r"\s+", " ", m.group(0)).strip())
+    alvos = (
+        ("IPCA", r"IPCA\s*\(variação\s*%\)"),
+        ("PIB Total", r"PIB Total\s*\([^)]+\)"),
+        ("Câmbio", r"Câmbio\s*\([^)]+\)"),
+        ("Selic", r"Selic\s*\([^)]+\)"),
+        ("IGP-M", r"IGP-M\s*\([^)]+\)"),
+        ("IPCA Administrados", r"IPCA Administrados\s*\([^)]+\)"),
+    )
+    for rotulo, padrao in alvos:
+        m = re.search(rf"{padrao}[^\n]{{0,180}}", texto, flags=re.IGNORECASE)
+        if not m:
+            continue
+        nums = re.findall(r"-?\d+,\d+", m.group(0))
+        if rotulo == "Selic" and len(nums) >= 4:
+            achados.append(f"{rotulo}: 2026 = {nums[0]}% | 2027 = {nums[1]} -> {nums[3]}%")
+        elif len(nums) >= 8:
+            achados.append(f"{rotulo}: 2026 = {nums[1]} -> {nums[2]} | 2027 = {nums[6]} -> {nums[7]}")
+        elif len(nums) >= 3:
+            achados.append(f"{rotulo}: 2026 = {nums[1]} -> {nums[2]}")
     return achados
 st.title("📅 Agenda Econômica B3 • Somente BR e US (Ordem Exata Colada)")
 st.caption("Leitura exclusiva de Brasil (BR) e Estados Unidos (US), mantendo a sequência exata em que você colou.")
