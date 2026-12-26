@@ -1,0 +1,24 @@
+{
+  "ata": {
+    "hawk": 14,
+    "dove": 4,
+    "destaques": [
+      "Decisão unânime (7 a 0): Selic mantida em 13,75% a.a.",
+      "Projeção IPCA (cenário de referência, câmbio partindo de R$ 5,70/US$): 2026 = 5,5% | 2027 = 5,1% | 2º tri 2028 = 3,6%.",
+      "IPCA livres: 5,7% (2026), 5,2% (2027) e 3,4% (2º tri 2028) | Administrados: 4,8% (2026), 4,9% (2027) e 4,0% (2º tri 2028).",
+      "Expectativas desancoradas exigem restrição monetária maior e por mais tempo, com balanço de riscos de assimetria altista.",
+      "Quatro choques de oferta citados: petróleo (Oriente Médio), El Niño, fim da escala 6x1 e depreciação cambial."
+    ]
+  },
+  "focus": {
+    "linhas": [
+      "Relatório de 18/12/2026 (Mediana - Agregado):",
+      "IPCA: 2026 = 5,20% -> 5,20% (= 1 sem.) | 2027 = 5,32% -> 5,38% (alta, 1 sem.)",
+      "PIB Total: 2026 = 1,70% -> 1,69% (queda, 1 sem.) | 2027 = 0,70% -> 0,60% (queda, 10 sem.)",
+      "Câmbio (R$/US$): 2026 = 5,60 -> 5,68 (alta, 1 sem.) | 2027 = 5,50 -> 5,55 (alta, 1 sem.)",
+      "Selic (% a.a.): 2026 = 13,75% | 2027 = 13,00% -> 12,75% (queda, 1 sem.)",
+      "IGP-M: 2026 = 6,77% -> 6,77% (= 2 sem.) | 2027 = 4,70% -> 4,73% (alta, 2 sem.)",
+      "IPCA Administrados: 2026 = 4,27% -> 4,28% (alta, 1 sem.) | 2027 = 5,01% -> 5,23% (alta, 1 sem.)"
+    ]
+  }
+}
