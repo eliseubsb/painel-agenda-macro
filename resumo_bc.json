@@ -10,7 +10,7 @@
       "Quatro choques de oferta citados: petróleo (Oriente Médio), El Niño, fim da escala 6x1 e depreciação cambial."
     ]
   },
-   "focus": {
+  "focus": {
     "linhas": [
       {
         "Indicador": "IPCA (inflação oficial)",
@@ -50,3 +50,4 @@
       }
     ]
   }
+}
