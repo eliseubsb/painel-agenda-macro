@@ -28,22 +28,26 @@ st.markdown(
     .stApp { background-color: #090C10; color: #E2E8F0; }
     label[data-testid="stWidgetLabel"] p { color: #E2E8F0 !important; font-weight: 600 !important; }
     div[role="radiogroup"] label p { color: #FFFFFF !important; font-weight: 700 !important; }
-    div[data-testid="stExpander"] summary,
+      div[data-testid="stExpander"] summary,
     div[data-testid="stExpander"] summary p,
     div[data-testid="stExpander"] summary span,
     div[data-testid="stExpander"] summary svg {
+        background-color: #FFFFFF !important;
         color: #0F172A !important;
         fill: #0F172A !important;
         font-size: 0.95rem !important;
         font-weight: 700 !important;
+        border-radius: 6px !important;
     }
     .stButton > button[kind="secondary"],
     .stButton > button[kind="secondary"] p,
     .stDownloadButton > button,
     .stDownloadButton > button p {
+        background-color: #FFFFFF !important;
         color: #0F172A !important;
         font-weight: 700 !important;
     }
+
     .stButton > button[kind="primary"],
     .stButton > button[kind="primary"] p {
         color: #FFFFFF !important;
