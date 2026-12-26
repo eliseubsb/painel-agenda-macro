@@ -450,9 +450,16 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
 
         if len(linhas_vals) == 1 and "\t" in linhas_vals[0]:
             cols = [_limpar_celula(p) for p in linhas_vals[0].split("\t")]
-            while len(cols) < 3:
-                cols.append("")
-            atual, proj, ant = cols[0], cols[1], cols[2]
+            while cols and cols[-1] == "":
+                cols.pop()
+            if len(cols) >= 3:
+                atual, proj, ant = cols[0], cols[1], cols[2]
+            elif len(cols) == 2:
+                atual, proj, ant = "", cols[0], cols[1]
+            elif len(cols) == 1:
+                atual, proj, ant = "", "", cols[0]
+            else:
+                atual, proj, ant = "", "", ""
         else:
             brutos_vals = []
             for lv in linhas_vals:
@@ -482,6 +489,7 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
         d: pd.DataFrame(lst, columns=COLUNAS_AGENDA)
         for d, lst in por_dia.items()
     }
+
 def _cfg_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
