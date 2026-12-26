@@ -496,7 +496,6 @@ def salvar_resumos_bc(dados_bc):
     texto_json = json.dumps(dados_bc, ensure_ascii=False, indent=2)
     Path(ARQ_RESUMO_BC).write_text(texto_json, encoding="utf-8")
     return _gravar_arquivo_github(ARQ_RESUMO_BC, texto_json, "Atualiza resumo_bc.json pelo painel")
-
 def extrair_texto_documento(arquivo, texto_colado):
     partes = []
     if arquivo is not None:
@@ -629,14 +628,11 @@ def resumir_boletim_focus(texto):
             s27 = _seta_focus(converter_numero(nums[6]) or 0.0, converter_numero(nums[7]) or 0.0)
             saida.append({
                 "Indicador": nome_exib,
-"2026 (semana passada → hoje)": f"{nums[1]}{suf} → {nums[2]}{suf} ({s26})",
-"2027 (semana passada → hoje)": f"{nums[6]}{suf} → {nums[7]}{suf} ({s27})",
-"O que significa no seu trade": _frase_trade_focus(chave, s27),
-})
-return saida
-
-### Parte 6 de 9 (`app.py` — `painel-agenda-macro`)
-```python
+                "2026 (semana passada → hoje)": f"{nums[1]}{suf} → {nums[2]}{suf} ({s26})",
+                "2027 (semana passada → hoje)": f"{nums[6]}{suf} → {nums[7]}{suf} ({s27})",
+                "O que significa no seu trade": _frase_trade_focus(chave, s27),
+            })
+    return saida
 st.title("📅 Agenda Econômica B3 • Somente BR e US (Ordem Exata Colada)")
 st.caption("Leitura exclusiva de Brasil (BR) e Estados Unidos (US), mantendo a sequência exata em que você colou.")
 
@@ -728,7 +724,8 @@ with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)"
             ok_gh = salvar_semana_disco(novo_mapa)
             sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
             st.success(f"Semana restaurada (somente BR e US){sufixo_gh}")
-            st.rerun()with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próximo)", expanded=False):
+            st.rerun()
+with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próximo)", expanded=False):
     tipo_doc = st.radio("Documento para atualizar:", ["Ata do Copom", "Boletim Focus"], horizontal=True, key="tipo_doc_bc")
     arq_doc = st.file_uploader("Enviar arquivo (.pdf ou .txt):", type=["pdf", "txt"], key="up_doc_bc")
     txt_doc = st.text_area("Ou cole trechos do documento:", height=130, key="txt_doc_bc")
