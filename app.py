@@ -499,7 +499,10 @@ def salvar_resumos_bc(dados_bc):
 def extrair_texto_documento(arquivo, texto_colado):
     partes = []
     if arquivo is not None:
-        if arquivo.name.upper().endswith(".PDF") and PdfReader is not None:
+        if arquivo.name.upper().endswith(".PDF"):
+            if PdfReader is None:
+                st.error("Pacote pypdf não está instalado no ambiente. Adicione 'pypdf' ao requirements.txt ou cole o texto.")
+                return ""
             leitor = PdfReader(arquivo)
             for pagina in leitor.pages:
                 partes.append(pagina.extract_text() or "")
