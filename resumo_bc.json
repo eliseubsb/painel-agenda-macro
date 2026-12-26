@@ -10,15 +10,43 @@
       "Quatro choques de oferta citados: petróleo (Oriente Médio), El Niño, fim da escala 6x1 e depreciação cambial."
     ]
   },
-  "focus": {
+   "focus": {
     "linhas": [
-      "Relatório de 18/12/2026 (Mediana - Agregado):",
-      "IPCA: 2026 = 5,20% -> 5,20% (= 1 sem.) | 2027 = 5,32% -> 5,38% (alta, 1 sem.)",
-      "PIB Total: 2026 = 1,70% -> 1,69% (queda, 1 sem.) | 2027 = 0,70% -> 0,60% (queda, 10 sem.)",
-      "Câmbio (R$/US$): 2026 = 5,60 -> 5,68 (alta, 1 sem.) | 2027 = 5,50 -> 5,55 (alta, 1 sem.)",
-      "Selic (% a.a.): 2026 = 13,75% | 2027 = 13,00% -> 12,75% (queda, 1 sem.)",
-      "IGP-M: 2026 = 6,77% -> 6,77% (= 2 sem.) | 2027 = 4,70% -> 4,73% (alta, 2 sem.)",
-      "IPCA Administrados: 2026 = 4,27% -> 4,28% (alta, 1 sem.) | 2027 = 5,01% -> 5,23% (alta, 1 sem.)"
+      {
+        "Indicador": "IPCA (inflação oficial)",
+        "2026 (semana passada → hoje)": "5,20% → 5,20% (parado)",
+        "2027 (semana passada → hoje)": "5,32% → 5,38% (subiu)",
+        "O que significa no seu trade": "Inflação esperada para 2027 piorou: segura juros (DI1FUT) altos e dá suporte ao WDO."
+      },
+      {
+        "Indicador": "PIB Total (crescimento)",
+        "2026 (semana passada → hoje)": "1,70% → 1,69% (caiu)",
+        "2027 (semana passada → hoje)": "0,70% → 0,60% (caiu)",
+        "O que significa no seu trade": "Economia esfriando (10ª semana seguida de queda em 2027): pesa em ações ligadas ao consumo no WIN."
+      },
+      {
+        "Indicador": "Câmbio (dólar)",
+        "2026 (semana passada → hoje)": "5,60 → 5,68 (subiu)",
+        "2027 (semana passada → hoje)": "5,50 → 5,55 (subiu)",
+        "O que significa no seu trade": "Mercado revisou o dólar para cima nos dois anos: favorece viés comprador no WDO."
+      },
+      {
+        "Indicador": "Selic (juro básico)",
+        "2026 (semana passada → hoje)": "13,75% (atual)",
+        "2027 (semana passada → hoje)": "13,00% → 12,75% (caiu)",
+        "O que significa no seu trade": "Mesmo com inflação maior, o mercado ainda vê corte leve em 2027, mas o juro segue bem alto."
+      },
+      {
+        "Indicador": "IGP-M (atacado / aluguel)",
+        "2026 (semana passada → hoje)": "6,77% → 6,77% (parado)",
+        "2027 (semana passada → hoje)": "4,70% → 4,73% (subiu)",
+        "O que significa no seu trade": "Pressão de preços no atacado continua subindo devagar em 2027."
+      },
+      {
+        "Indicador": "IPCA Administrados (energia, gasolina, tarifas)",
+        "2026 (semana passada → hoje)": "4,27% → 4,28% (subiu)",
+        "2027 (semana passada → hoje)": "5,01% → 5,23% (subiu forte)",
+        "O que significa no seu trade": "Preços controlados pelo governo saltaram +0,22 p.p. na semana para 2027."
+      }
     ]
   }
-}
