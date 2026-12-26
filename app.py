@@ -1,7 +1,9 @@
 import base64
+from datetime import datetime
 import json
 import re
 from pathlib import Path
+from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 import streamlit as st
@@ -10,6 +12,8 @@ try:
     from pypdf import PdfReader
 except Exception:
     PdfReader = None
+
+FUSO_BRT = ZoneInfo("America/Sao_Paulo")
 
 st.set_page_config(
     page_title="Agenda Econômica B3 • BR e US (Ordem Original)",
@@ -99,6 +103,18 @@ st.markdown(
 )
 MOEDAS_PERMITIDAS = {"BR", "US"}
 
+CHAVES_PESO_3 = (
+    "IPCA", "PCE", "CPI", "PPI", "PAYROLL", "NFP",
+    "PIB", "GDP", "CAGED", "RESULTADO PRIMÁRIO", "RESULTADO PRIMARIO",
+    "DÍVIDA", "DIVIDA", "SELIC", "FOMC",
+)
+
+CHAVES_PESO_2 = (
+    "SEGURO-DESEMPREGO", "JOBLESS", "CLAIMS", "VAREJO", "RETAIL",
+    "PMI", "ISM", "IBC-BR", "BENS DUR", "DURAV", "DURABLE",
+    "ESTOQUES DE PETRÓLEO", "ESTOQUES DE PETROLEO",
+)
+
 # sinal_acima (base WIN): -1 = pressiona WIN para baixo / apoia WDO para cima (hawkish)
 #                         +1 = apoia WIN para cima / cede WDO para baixo (dovish)
 REGRAS_B3 = [
@@ -181,13 +197,23 @@ REGRA_PADRAO = (
     "Sem confirmação conjunta de IFNC e DI1FUT, trate apenas como ruído.",
 )
 
+def peso_evento_b3(nome_evento):
+    up = str(nome_evento or "").upper()
+    if any(k in up for k in CHAVES_PESO_3):
+        return 3
+    if any(k in up for k in CHAVES_PESO_2):
+        return 2
+    return 1
+
 def classificar_evento_b3(nome_evento):
     up = str(nome_evento).upper()
+    peso = peso_evento_b3(up)
     for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo, c_alta, c_baixa, desc in REGRAS_B3:
         if any(k in up for k in chaves):
             return {
                 "tipo": tipo,
                 "sinal_acima": sinal_acima,
+                "peso": peso,
                 "resumo": resumo,
                 "acima": txt_acima,
                 "abaixo": txt_abaixo,
@@ -198,6 +224,7 @@ def classificar_evento_b3(nome_evento):
     return {
         "tipo": REGRA_PADRAO[0],
         "sinal_acima": REGRA_PADRAO[1],
+        "peso": peso,
         "resumo": REGRA_PADRAO[2],
         "acima": REGRA_PADRAO[3],
         "abaixo": REGRA_PADRAO[4],
@@ -233,11 +260,16 @@ def converter_numero(texto):
     except Exception:
         return None
 
-def nota_janela_horario(hora_str):
+def hora_para_hhmm(hora_str):
     try:
         partes = str(hora_str).strip().split(":")
-        hhmm = int(partes[0]) * 100 + int(partes[1])
+        return int(partes[0]) * 100 + int(partes[1])
     except Exception:
+        return None
+
+def nota_janela_horario(hora_str):
+    hhmm = hora_para_hhmm(hora_str)
+    if hhmm is None:
         return "Confirme a reação no fechamento do primeiro candle de 5Min."
     if hhmm < 1000:
         return (
@@ -254,6 +286,22 @@ COLUNAS_AGENDA = ["Hora", "Moeda", "Evento", "Atual", "Projeção", "Anterior"]
 COLUNAS_SEMANA = ["Dia"] + COLUNAS_AGENDA
 ARQ_SEMANAL = Path("agenda_semanal.csv")
 ARQ_RESUMO_BC = "resumo_bc.json"
+
+def dia_padrao_brt():
+    wd = datetime.now(FUSO_BRT).weekday()
+    mapa_wd = {
+        0: "Segunda",
+        1: "Terça",
+        2: "Quarta",
+        3: "Quinta",
+        4: "Sexta",
+        5: "Domingo",
+        6: "Domingo",
+    }
+    return mapa_wd.get(wd, "Segunda")
+
+def carimbo_brt():
+    return datetime.now(FUSO_BRT).strftime("%d/%m/%Y %H:%M BRT")
 
 TERMOS_HAWKISH = (
     "desancorad", "piora", "acima da meta", "serviços",
@@ -496,6 +544,13 @@ def salvar_resumos_bc(dados_bc):
     texto_json = json.dumps(dados_bc, ensure_ascii=False, indent=2)
     Path(ARQ_RESUMO_BC).write_text(texto_json, encoding="utf-8")
     return _gravar_arquivo_github(ARQ_RESUMO_BC, texto_json, "Atualiza resumo_bc.json pelo painel")
+def _texto_legivel(texto):
+    amostra = str(texto or "")
+    if not amostra.strip():
+        return False
+    imprimiveis = sum(1 for ch in amostra if ch.isprintable() or ch in "\n\r\t")
+    return (imprimiveis / max(len(amostra), 1)) >= 0.92
+
 def extrair_texto_documento(arquivo, texto_colado):
     partes = []
     if arquivo is not None:
@@ -513,7 +568,11 @@ def extrair_texto_documento(arquivo, texto_colado):
     return "\n".join(partes)
 
 def resumir_ata_copom(texto):
+    if not _texto_legivel(texto):
+        return 0, 0, []
     low = texto.lower()
+    if not any(k in low for k in ("copom", "selic", "política monetária", "meta")):
+        return 0, 0, []
     pts_hawk = sum(low.count(t) for t in TERMOS_HAWKISH)
     pts_dove = sum(low.count(t) for t in TERMOS_DOVISH)
     destaques = []
@@ -591,16 +650,20 @@ def _frase_trade_focus(rotulo, s27):
     return "Preços administrados estáveis na semana."
 
 def resumir_boletim_focus(texto):
+    if not _texto_legivel(texto):
+        return []
+    chaves_focus = ("IPCA", "PIB", "CÂMBIO", "CAMBIO", "SELIC", "IGP-M")
     linhas_tab = []
     for ln in str(texto or "").splitlines():
         partes = [p.strip() for p in ln.split("\t") if p.strip() != ""]
         if len(partes) >= 4 and "INDICADOR" not in partes[0].upper():
-            linhas_tab.append({
-                "Indicador": partes[0],
-                "2026 (semana passada → hoje)": partes[1],
-                "2027 (semana passada → hoje)": partes[2],
-                "O que significa no seu trade": partes[3],
-            })
+            if any(k in partes[0].upper() for k in chaves_focus):
+                linhas_tab.append({
+                    "Indicador": partes[0],
+                    "2026 (semana passada → hoje)": partes[1],
+                    "2027 (semana passada → hoje)": partes[2],
+                    "O que significa no seu trade": partes[3],
+                })
     if linhas_tab:
         return linhas_tab
 
@@ -636,8 +699,16 @@ def resumir_boletim_focus(texto):
                 "O que significa no seu trade": _frase_trade_focus(chave, s27),
             })
     return saida
-st.title("📅 Agenda Econômica B3 • Somente BR e US (Ordem Exata Colada)")
-st.caption("Leitura exclusiva de Brasil (BR) e Estados Unidos (US), mantendo a sequência exata em que você colou.")
+col_tit, col_sync = st.columns([4, 1])
+with col_tit:
+    st.title("📅 Agenda Econômica B3 • Somente BR e US (Ordem Exata Colada)")
+    st.caption(f"Leitura exclusiva de Brasil (BR) e Estados Unidos (US) • Agora: {carimbo_brt()}")
+with col_sync:
+    st.write("")
+    if st.button("🔄 Recarregar do GitHub", use_container_width=True, key="btn_reload_gh"):
+        st.session_state["agenda_semana"] = carregar_semana_salva()
+        st.session_state["resumos_bc"] = carregar_resumos_bc()
+        st.rerun()
 
 if "agenda_semana" not in st.session_state:
     st.session_state["agenda_semana"] = carregar_semana_salva()
@@ -646,7 +717,7 @@ for _d_init in DIAS_SEMANA:
         st.session_state["agenda_semana"].get(_d_init, pd.DataFrame(columns=COLUNAS_AGENDA))
     )
 if "dia_ativo" not in st.session_state:
-    st.session_state["dia_ativo"] = "Segunda"
+    st.session_state["dia_ativo"] = dia_padrao_brt()
 if "resumos_bc" not in st.session_state:
     st.session_state["resumos_bc"] = carregar_resumos_bc()
 
@@ -661,12 +732,21 @@ for idx_d, nome_dia in enumerate(DIAS_SEMANA):
 
 dia_atual = st.session_state["dia_ativo"]
 
-ativo_cor = st.radio(
-    "Ativo de referência das cores (Verde = alta do ativo | Vermelho = baixa do ativo):",
-    ["WIN", "WDO"],
-    horizontal=True,
-    key="ativo_ref_cores",
-)
+col_opt1, col_opt2 = st.columns([2, 2])
+with col_opt1:
+    ativo_cor = st.radio(
+        "Ativo de referência das cores (Verde = alta do ativo | Vermelho = baixa do ativo):",
+        ["WIN", "WDO"],
+        horizontal=True,
+        key="ativo_ref_cores",
+    )
+with col_opt2:
+    st.write("")
+    so_proximos = st.toggle(
+        "Mostrar só próximos horários (BRT)",
+        value=False,
+        key="toggle_so_proximos",
+    )
 fator_ativo = 1 if ativo_cor == "WIN" else -1
 
 with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
@@ -739,24 +819,36 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
             st.warning("Envie um arquivo (.pdf/.txt) ou cole um trecho antes de salvar.")
         elif tipo_doc == "Ata do Copom":
             hawk, dove, destaques = resumir_ata_copom(conteudo)
-            st.session_state["resumos_bc"]["ata"] = {
-                "hawk": hawk,
-                "dove": dove,
-                "destaques": destaques,
-            }
-            ok_bc = salvar_resumos_bc(st.session_state["resumos_bc"])
-            st.success("Resumo da Ata do Copom salvo no GitHub." if ok_bc else "Resumo da Ata salvo localmente.")
+            if not destaques:
+                st.warning("Texto não reconhecido como Ata do Copom legível. O resumo anterior foi mantido.")
+            else:
+                st.session_state["resumos_bc"]["ata"] = {
+                    "hawk": hawk,
+                    "dove": dove,
+                    "destaques": destaques,
+                    "atualizado_em": carimbo_brt(),
+                }
+                ok_bc = salvar_resumos_bc(st.session_state["resumos_bc"])
+                st.success("Resumo da Ata do Copom salvo no GitHub." if ok_bc else "Resumo da Ata salvo localmente.")
         else:
             linhas_focus = resumir_boletim_focus(conteudo)
-            st.session_state["resumos_bc"]["focus"] = {"linhas": linhas_focus}
-            ok_bc = salvar_resumos_bc(st.session_state["resumos_bc"])
-            st.success("Resumo do Boletim Focus salvo no GitHub." if ok_bc else "Resumo do Focus salvo localmente.")
+            if not linhas_focus:
+                st.warning("Nenhuma linha válida de IPCA, PIB, Câmbio, Selic ou IGP-M foi reconhecida. O resumo anterior foi mantido.")
+            else:
+                st.session_state["resumos_bc"]["focus"] = {
+                    "linhas": linhas_focus,
+                    "atualizado_em": carimbo_brt(),
+                }
+                ok_bc = salvar_resumos_bc(st.session_state["resumos_bc"])
+                st.success("Resumo do Boletim Focus salvo no GitHub." if ok_bc else "Resumo do Focus salvo localmente.")
 
     ata_salva = st.session_state["resumos_bc"].get("ata")
     if ata_salva:
         hawk = int(ata_salva.get("hawk", 0))
         dove = int(ata_salva.get("dove", 0))
         destaques = ata_salva.get("destaques", [])
+        data_ata = ata_salva.get("atualizado_em", "")
+        tag_ata = f" • salvo em {data_ata}" if data_ata else ""
         if hawk > dove:
             cor_bc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
             veredito_bc = f"TOM MAIS DURO / HAWKISH (duro: {hawk} × brando: {dove}) — pressão no WIN / suporte no WDO"
@@ -769,7 +861,7 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
         lista_html = "<br>".join(f"• {d}" for d in destaques) or "• Nenhuma frase-chave encontrada no trecho."
         st.markdown(
             f'<div class="card-bloco" style="border-left: 5px solid {cor_bc};">'
-            f'<div class="titulo-hora" style="color: {cor_bc};">Ata do Copom (vigente) — {veredito_bc}</div>'
+            f'<div class="titulo-hora" style="color: {cor_bc};">Ata do Copom (vigente{tag_ata}) — {veredito_bc}</div>'
             f'<div class="linha-card">{lista_html}</div>'
             f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
             f'</div>',
@@ -779,6 +871,8 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
     focus_salvo = st.session_state["resumos_bc"].get("focus")
     if focus_salvo:
         linhas_f = focus_salvo.get("linhas", [])
+        data_fc = focus_salvo.get("atualizado_em", "")
+        tag_fc = f" • salvo em {data_fc}" if data_fc else ""
         if linhas_f and isinstance(linhas_f[0], dict):
             pts_pressao = 0
             pts_alivio = 0
@@ -817,7 +911,7 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
 
             st.markdown(
                 f'<div class="card-bloco" style="border-left: 5px solid {cor_fc};">'
-                f'<div class="titulo-hora" style="color: {cor_fc};">Boletim Focus (vigente) — {veredito_fc}</div>'
+                f'<div class="titulo-hora" style="color: {cor_fc};">Boletim Focus (vigente{tag_fc}) — {veredito_fc}</div>'
                 f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
                 f'</div>',
                 unsafe_allow_html=True,
@@ -859,8 +953,14 @@ if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
 st.markdown(f"### 2. {dia_atual} — Leitura por horário BR e US (cores base: {ativo_cor})")
 df_valid = filtrar_br_us(df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""])
 
+agora_brt = datetime.now(FUSO_BRT)
+hhmm_agora = agora_brt.hour * 100 + agora_brt.minute
+if so_proximos and dia_atual == dia_padrao_brt() and not df_valid.empty:
+    hhmm_col = df_valid["Hora"].apply(hora_para_hhmm)
+    df_valid = df_valid[hhmm_col.isna() | (hhmm_col >= hhmm_agora)].copy()
+
 if df_valid.empty:
-    st.info(f"Nenhum evento BR ou US salvo para {dia_atual}. Abra 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
+    st.info(f"Nenhum evento BR ou US pendente para exibir em {dia_atual}. Desative 'Mostrar só próximos horários (BRT)' ou adicione linhas na tabela.")
 
 for hora, grupo in df_valid.groupby("Hora", sort=False):
     moedas_bloco = ", ".join(dict.fromkeys(grupo["Moeda"].astype(str).tolist()))
@@ -878,6 +978,8 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         ant_s = str(row.get("Anterior", "") or "").strip()
 
         regra = classificar_evento_b3(ev)
+        peso_ev = regra["peso"]
+        tag_peso = f" • peso {peso_ev}"
         v_at = converter_numero(atual_s)
         v_pr = converter_numero(proj_s)
         v_an = converter_numero(ant_s)
@@ -895,14 +997,14 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             aguardando_qtd += 1
             cls_item = "rot-amarelo"
             cor_ev = "#FFD600"
-            badge = '<span class="badge-neutro">Aguardando divulgação</span>'
+            badge = f'<span class="badge-neutro">Aguardando divulgação{tag_peso}</span>'
             legenda_item = "Preencha Atual (e Projeção ou Anterior) para calcular a leitura."
             texto_conf = f"Alta WIN: {regra['conf_alta_win']} | Baixa WIN: {regra['conf_baixa_win']}"
         elif abs(v_at - v_ref) < 1e-9:
             em_linha_qtd += 1
             cls_item = "rot-amarelo"
             cor_ev = "#FFD600"
-            badge = f'<span class="badge-neutro">Em linha ({atual_s} ={tag_ref} {ref_s})</span>'
+            badge = f'<span class="badge-neutro">Em linha ({atual_s} ={tag_ref} {ref_s}){tag_peso}</span>'
             legenda_item = "Veio igual à referência: sem surpresa isolada; observe os demais dados do mesmo minuto."
             texto_conf = f"Alta WIN: {regra['conf_alta_win']} | Baixa WIN: {regra['conf_baixa_win']}"
         elif v_at > v_ref:
@@ -910,38 +1012,38 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             direcao_ref = lado_win * fator_ativo
             texto_conf = regra["conf_alta_win"] if lado_win >= 0 else regra["conf_baixa_win"]
             if direcao_ref > 0:
-                peso_alta_ref += 1
+                peso_alta_ref += peso_ev
                 cls_item = "rot-verde"
                 cor_ev = "#00E676"
-                badge = f'<span class="badge-alta">Acima ({atual_s} vs{tag_ref} {ref_s}) • Viés ALTA {ativo_cor}</span>'
+                badge = f'<span class="badge-alta">Acima ({atual_s} vs{tag_ref} {ref_s}) • Viés ALTA {ativo_cor}{tag_peso}</span>'
             elif direcao_ref < 0:
-                peso_baixa_ref += 1
+                peso_baixa_ref += peso_ev
                 cls_item = "rot-vermelho"
                 cor_ev = "#FF5252"
-                badge = f'<span class="badge-baixa">Acima ({atual_s} vs{tag_ref} {ref_s}) • Viés BAIXA {ativo_cor}</span>'
+                badge = f'<span class="badge-baixa">Acima ({atual_s} vs{tag_ref} {ref_s}) • Viés BAIXA {ativo_cor}{tag_peso}</span>'
             else:
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
-                badge = f'<span class="badge-neutro">Acima ({atual_s} vs{tag_ref} {ref_s}) • Neutro</span>'
+                badge = f'<span class="badge-neutro">Acima ({atual_s} vs{tag_ref} {ref_s}) • Neutro{tag_peso}</span>'
             legenda_item = f"Leitura imediata: {regra['acima']}."
         else:
             lado_win = -regra["sinal_acima"]
             direcao_ref = lado_win * fator_ativo
             texto_conf = regra["conf_alta_win"] if lado_win >= 0 else regra["conf_baixa_win"]
             if direcao_ref > 0:
-                peso_alta_ref += 1
+                peso_alta_ref += peso_ev
                 cls_item = "rot-verde"
                 cor_ev = "#00E676"
-                badge = f'<span class="badge-alta">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés ALTA {ativo_cor}</span>'
+                badge = f'<span class="badge-alta">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés ALTA {ativo_cor}{tag_peso}</span>'
             elif direcao_ref < 0:
-                peso_baixa_ref += 1
+                peso_baixa_ref += peso_ev
                 cls_item = "rot-vermelho"
                 cor_ev = "#FF5252"
-                badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés BAIXA {ativo_cor}</span>'
+                badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés BAIXA {ativo_cor}{tag_peso}</span>'
             else:
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
-                badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro</span>'
+                badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro{tag_peso}</span>'
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
         itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
@@ -961,7 +1063,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
     elif peso_alta_ref > 0 and peso_baixa_ref > 0:
         cor_borda = "#FFD600"
         cls_bloco = "rot-amarelo"
-        veredito = f"PACOTE MISTO / CABO DE GUERRA (Alta {ativo_cor}: {peso_alta_ref} × Baixa {ativo_cor}: {peso_baixa_ref})"
+        veredito = f"PACOTE MISTO / CABO DE GUERRA (peso Alta {ativo_cor}: {peso_alta_ref} × peso Baixa {ativo_cor}: {peso_baixa_ref})"
         interpretacao = (
             "Sinais opostos no mesmo horário: espere fechar 5Min e veja qual lado VALE3, IFNC e DI1FUT realmente assumem."
         )
@@ -976,7 +1078,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         cor_borda = "#00E676"
         cls_bloco = "rot-verde"
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
-        veredito = f"PACOTE ALINHADO: VIÉS ALTA {ativo_cor} / BAIXA {outro_ativo} (força {peso_alta_ref})"
+        veredito = f"PACOTE ALINHADO: VIÉS ALTA {ativo_cor} / BAIXA {outro_ativo} (peso {peso_alta_ref})"
         interpretacao = (
             f"Visão favorece alta de {ativo_cor} e queda de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
@@ -991,7 +1093,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         cor_borda = "#FF5252"
         cls_bloco = "rot-vermelho"
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
-        veredito = f"PACOTE ALINHADO: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (força {peso_baixa_ref})"
+        veredito = f"PACOTE ALINHADO: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (peso {peso_baixa_ref})"
         interpretacao = (
             f"Visão favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
