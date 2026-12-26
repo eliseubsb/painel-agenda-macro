@@ -978,7 +978,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         ant_s = str(row.get("Anterior", "") or "").strip()
 
         regra = classificar_evento_b3(ev)
-        peso_ev = regra["peso"]
+        peso_ev = int(regra["peso"])
         tag_peso = f" • peso {peso_ev}"
         v_at = converter_numero(atual_s)
         v_pr = converter_numero(proj_s)
@@ -1043,13 +1043,14 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
                 badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro{tag_peso}</span>'
-                legenda_item = f"Leitura imediata: {regra['abaixo']}."
-                itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
-                saldo_peso = abs(peso_alta_ref - peso_baixa_ref)
-                maior_peso = max(peso_alta_ref, peso_baixa_ref)
-                menor_peso = min(peso_alta_ref, peso_baixa_ref)
-                tem_dominancia = (menor_peso == 0 and maior_peso > 0) or (
-                saldo_peso >= 3 and maior_peso >= menor_peso * 2
+            legenda_item = f"Leitura imediata: {regra['abaixo']}."
+
+        itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
+    saldo_peso = abs(peso_alta_ref - peso_baixa_ref)
+    maior_peso = max(peso_alta_ref, peso_baixa_ref)
+    menor_peso = min(peso_alta_ref, peso_baixa_ref)
+    tem_dominancia = (menor_peso == 0 and maior_peso > 0) or (
+        saldo_peso >= 3 and maior_peso >= menor_peso * 2
     )
 
     if aguardando_qtd == len(itens_render):
