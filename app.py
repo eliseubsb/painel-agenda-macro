@@ -777,10 +777,52 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
         )
 
     focus_salvo = st.session_state["resumos_bc"].get("focus")
+      focus_salvo = st.session_state["resumos_bc"].get("focus")
     if focus_salvo:
         linhas_f = focus_salvo.get("linhas", [])
-        st.markdown("**Boletim Focus (vigente) — 2026 e 2027**")
         if linhas_f and isinstance(linhas_f[0], dict):
+            pts_pressao = 0
+            pts_alivio = 0
+            for item_f in linhas_f:
+                ind_f = str(item_f.get("Indicador", "")).upper()
+                col27 = str(item_f.get("2027 (semana passada → hoje)", "")).lower()
+                if "PIB" in ind_f:
+                    if "(caiu)" in col27:
+                        pts_pressao += 1
+                    elif "(subiu)" in col27:
+                        pts_alivio += 1
+                else:
+                    if "(subiu)" in col27:
+                        pts_pressao += 1
+                    elif "(caiu)" in col27:
+                        pts_alivio += 1
+
+            if pts_pressao > pts_alivio:
+                cor_fc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
+                veredito_fc = (
+                    f"SENTIMENTO MAIS DEFENSIVO / PRESSÃO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
+                    f"— pressão no WIN / suporte no WDO"
+                )
+            elif pts_alivio > pts_pressao:
+                cor_fc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
+                veredito_fc = (
+                    f"SENTIMENTO DE ALÍVIO (alívio: {pts_alivio} × pressão: {pts_pressao}) "
+                    f"— apoio no WIN / alívio no WDO"
+                )
+            else:
+                cor_fc = "#FFD600"
+                veredito_fc = (
+                    f"SENTIMENTO MISTO / EQUILIBRADO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
+                    f"— validar no DI1FUT às 09h00"
+                )
+
+            st.markdown(
+                f'<div class="card-bloco" style="border-left: 5px solid {cor_fc};">'
+                f'<div class="titulo-hora" style="color: {cor_fc};">Boletim Focus (vigente) — {veredito_fc}</div>'
+                f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
             st.dataframe(pd.DataFrame(linhas_f), use_container_width=True, hide_index=True)
         else:
             corpo = "<br>".join(f"• {ln}" for ln in linhas_f) or "• Nenhuma linha salva."
@@ -790,6 +832,7 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
                 f'</div>',
                 unsafe_allow_html=True,
             )
+
 
 st.markdown(f"### 1. {dia_atual} — Tabela BR e US na ordem exata colada")
 df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
