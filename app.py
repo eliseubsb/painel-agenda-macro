@@ -1,12 +1,12 @@
+import base64
 import re
-from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 import pandas as pd
+import requests
 import streamlit as st
 
 st.set_page_config(
-    page_title="Agenda Econômica B3 • Manual (Ordem Original)",
+    page_title="Agenda Econômica B3 • Semanal Manual (Ordem Original)",
     page_icon="📅",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -206,10 +206,30 @@ def nota_janela_horario(hora_str):
         "Janela com ações à vista abertas (>= 10h00 BRT): leia o conjunto inteiro que saiu neste minuto "
         "(não um dado isolado) e aguarde o fechamento do primeiro candle de 5Min antes de clicar."
     )
+DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
 COLUNAS_AGENDA = ["Hora", "Moeda", "Evento", "Atual", "Projeção", "Anterior"]
-FUSO_BR = ZoneInfo("America/Sao_Paulo")
-AGORA_BR = datetime.now(FUSO_BR)
-ARQ_MANUAL = Path(f"agenda_manual_{AGORA_BR.strftime('%Y_%m_%d')}.csv")
+COLUNAS_SEMANA = ["Dia"] + COLUNAS_AGENDA
+ARQ_SEMANAL = Path("agenda_semanal.csv")
+
+MAPA_DIAS_TEXTO = {
+    "SEGUNDA": "Segunda",
+    "SEGUNDA-FEIRA": "Segunda",
+    "SEG": "Segunda",
+    "TERÇA": "Terça",
+    "TERCA": "Terça",
+    "TERÇA-FEIRA": "Terça",
+    "TERCA-FEIRA": "Terça",
+    "TER": "Terça",
+    "QUARTA": "Quarta",
+    "QUARTA-FEIRA": "Quarta",
+    "QUA": "Quarta",
+    "QUINTA": "Quinta",
+    "QUINTA-FEIRA": "Quinta",
+    "QUI": "Quinta",
+    "SEXTA": "Sexta",
+    "SEXTA-FEIRA": "Sexta",
+    "SEX": "Sexta",
+}
 
 AGENDA_INICIAL = [
     {"Hora": "09:00", "Moeda": "BR", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,22%"},
@@ -237,14 +257,29 @@ AGENDA_INICIAL = [
     {"Hora": "15:00", "Moeda": "US", "Evento": "Leilão TIPS a 5 anos", "Atual": "2,712%", "Projeção": "", "Anterior": "2,367%"},
     {"Hora": "15:30", "Moeda": "US", "Evento": "GDPNow do Fed de Atlanta (Q4)", "Atual": "0,8%", "Projeção": "1,5%", "Anterior": "1,5%"},
 ]
-def interpretar_texto_colado(texto_bruto):
+def detectar_dia_cabecalho(linha):
+    limpa = re.sub(r"[^A-ZÇÃÉÍÓÚ\- ]", "", str(linha or "").upper()).strip()
+    if limpa in MAPA_DIAS_TEXTO:
+        return MAPA_DIAS_TEXTO[limpa]
+    primeiro_token = limpa.split(" ")[0] if limpa else ""
+    if primeiro_token in MAPA_DIAS_TEXTO and ("," in str(linha) or "FEIRA" in limpa):
+        return MAPA_DIAS_TEXTO[primeiro_token]
+    return None
+
+def interpretar_texto_por_dia(texto_bruto, dia_padrao):
     padrao_hora = re.compile(r"^\d{2}:\d{2}$")
     linhas = [ln.rstrip("\r") for ln in str(texto_bruto or "").splitlines()]
     linhas = [ln for ln in linhas if ln.strip() != ""]
-    itens = []
+    por_dia = {}
+    dia_corrente = dia_padrao
     i = 0
     while i < len(linhas):
         ln_strip = linhas[i].strip()
+        dia_det = detectar_dia_cabecalho(ln_strip)
+        if dia_det is not None:
+            dia_corrente = dia_det
+            i += 1
+            continue
         if not padrao_hora.match(ln_strip):
             i += 1
             continue
@@ -256,9 +291,11 @@ def interpretar_texto_colado(texto_bruto):
         i += 3
 
         brutos_vals = []
-        while i < len(linhas) and not padrao_hora.match(linhas[i].strip()):
-            partes_tab = linhas[i].split("\t")
-            for p in partes_tab:
+        while i < len(linhas):
+            prox = linhas[i].strip()
+            if padrao_hora.match(prox) or detectar_dia_cabecalho(prox) is not None:
+                break
+            for p in linhas[i].split("\t"):
                 brutos_vals.append(p.strip())
             i += 1
 
@@ -274,7 +311,7 @@ def interpretar_texto_colado(texto_bruto):
         else:
             atual, proj, ant = "", "", ""
 
-        itens.append({
+        por_dia.setdefault(dia_corrente, []).append({
             "Hora": hora,
             "Moeda": moeda,
             "Evento": evento,
@@ -282,23 +319,114 @@ def interpretar_texto_colado(texto_bruto):
             "Projeção": proj,
             "Anterior": ant,
         })
-    return pd.DataFrame(itens, columns=COLUNAS_AGENDA)
 
-def carregar_agenda_salva():
-    if ARQ_MANUAL.exists():
+    return {
+        d: pd.DataFrame(lst, columns=COLUNAS_AGENDA)
+        for d, lst in por_dia.items()
+    }
+
+def _cfg_github():
+    token = st.secrets.get("GITHUB_TOKEN", "").strip()
+    repo = st.secrets.get("GITHUB_REPO", "").strip()
+    branch = st.secrets.get("GITHUB_BRANCH", "main").strip()
+    return token, repo, branch
+
+def _url_api_github(repo):
+    host_api = ".".join(["api", "github", "com"])
+    return f"https://{host_api}/repos/{repo}/contents/{ARQ_SEMANAL.name}"
+
+def _ler_csv_github():
+    token, repo, branch = _cfg_github()
+    if not token or not repo:
+        return None
+    url = f"{_url_api_github(repo)}?ref={branch}"
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+    try:
+        r = requests.get(url, headers=headers, timeout=10)
+        if r.status_code == 200:
+            conteudo_b64 = r.json().get("content", "")
+            return base64.b64decode(conteudo_b64).decode("utf-8")
+    except Exception:
+        pass
+    return None
+
+def _gravar_csv_github(texto_csv):
+    token, repo, branch = _cfg_github()
+    if not token or not repo:
+        return False
+    url = _url_api_github(repo)
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+    sha_atual = None
+    try:
+        r_get = requests.get(f"{url}?ref={branch}", headers=headers, timeout=10)
+        if r_get.status_code == 200:
+            sha_atual = r_get.json().get("sha")
+        payload = {
+            "message": "Atualiza agenda_semanal.csv pelo painel",
+            "content": base64.b64encode(texto_csv.encode("utf-8")).decode("ascii"),
+            "branch": branch,
+        }
+        if sha_atual:
+            payload["sha"] = sha_atual
+        r_put = requests.put(url, headers=headers, json=payload, timeout=12)
+        return r_put.status_code in (200, 201)
+    except Exception:
+        return False
+
+def carregar_semana_salva():
+    mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
+    texto_remoto = _ler_csv_github()
+    if texto_remoto:
+        ARQ_SEMANAL.write_text(texto_remoto, encoding="utf-8")
+    if ARQ_SEMANAL.exists():
         try:
-            df_s = pd.read_csv(ARQ_MANUAL, dtype=str).fillna("")
-            for c in COLUNAS_AGENDA:
+            df_s = pd.read_csv(ARQ_SEMANAL, dtype=str).fillna("")
+            for c in COLUNAS_SEMANA:
                 if c not in df_s.columns:
                     df_s[c] = ""
-            if not df_s.empty:
-                return df_s[COLUNAS_AGENDA]
+            for d in DIAS_SEMANA:
+                mapa[d] = df_s[df_s["Dia"] == d][COLUNAS_AGENDA].reset_index(drop=True)
+            return mapa
         except Exception:
             pass
-    return pd.DataFrame(AGENDA_INICIAL, columns=COLUNAS_AGENDA)
+    mapa["Segunda"] = pd.DataFrame(AGENDA_INICIAL, columns=COLUNAS_AGENDA)
+    return mapa
 
-st.title("📅 Agenda Econômica B3 • Entrada Manual (Ordem Exata Colada)")
-st.caption("Sem busca automática e sem ordenação alfabética: mantém exatamente a sequência em que você colou os eventos.")
+def exportar_dataframe_semanal(mapa_dias):
+    partes = []
+    for d in DIAS_SEMANA:
+        df_d = mapa_dias.get(d, pd.DataFrame(columns=COLUNAS_AGENDA)).fillna("")
+        if not df_d.empty:
+            tmp = df_d[COLUNAS_AGENDA].copy()
+            tmp.insert(0, "Dia", d)
+            partes.append(tmp)
+    if not partes:
+        return pd.DataFrame(columns=COLUNAS_SEMANA)
+    return pd.concat(partes, ignore_index=True)
+
+def salvar_semana_disco(mapa_dias):
+    df_all = exportar_dataframe_semanal(mapa_dias)
+    texto_csv = df_all.to_csv(index=False)
+    ARQ_SEMANAL.write_text(texto_csv, encoding="utf-8")
+    return _gravar_csv_github(texto_csv)
+st.title("📅 Agenda Econômica B3 • Semanal Manual (Ordem Exata Colada)")
+st.caption("Selecione o dia nos botões abaixo: os dados salvos em cada dia ficam preservados no GitHub e mantêm exatamente a ordem colada.")
+
+if "agenda_semana" not in st.session_state:
+    st.session_state["agenda_semana"] = carregar_semana_salva()
+if "dia_ativo" not in st.session_state:
+    st.session_state["dia_ativo"] = "Segunda"
+
+cols_dias = st.columns(5)
+for idx_d, nome_dia in enumerate(DIAS_SEMANA):
+    qtd_d = len(st.session_state["agenda_semana"][nome_dia])
+    tipo_btn = "primary" if st.session_state["dia_ativo"] == nome_dia else "secondary"
+    with cols_dias[idx_d]:
+        if st.button(f"{nome_dia} ({qtd_d})", key=f"btn_dia_{nome_dia}", type=tipo_btn, use_container_width=True):
+            st.session_state["dia_ativo"] = nome_dia
+            st.rerun()
+
+dia_atual = st.session_state["dia_ativo"]
 
 ativo_cor = st.radio(
     "Ativo de referência das cores (Verde = alta do ativo | Vermelho = baixa do ativo):",
@@ -308,67 +436,93 @@ ativo_cor = st.radio(
 )
 fator_ativo = 1 if ativo_cor == "WIN" else -1
 
-if "df_agenda_ordem" not in st.session_state:
-    st.session_state["df_agenda_ordem"] = carregar_agenda_salva()
-
-with st.expander("📋 Colar nova agenda (mantém a ordem exata copiada)", expanded=False):
+with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
-        "Cole aqui os eventos no formato Hora / Moeda / Evento / Atual / Projeção / Anterior:",
+        f"Cole eventos para {dia_atual} ou a semana inteira separando por linhas com Segunda, Terça, Quarta, Quinta e Sexta:",
         height=200,
         key="caixa_cola_agenda",
     )
-    if st.button("Aplicar lista colada na ordem exata"):
-        df_novo = interpretar_texto_colado(texto_colado)
-        if df_novo.empty:
+    if st.button("Aplicar lista colada sem apagar os outros dias"):
+        novos_por_dia = interpretar_texto_por_dia(texto_colado, dia_atual)
+        if not novos_por_dia:
             st.warning("Nenhum bloco iniciado por horário HH:MM foi reconhecido no texto colado.")
         else:
-            st.session_state["df_agenda_ordem"] = df_novo
-            df_novo.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
-            st.success(f"{len(df_novo)} evento(s) carregados na ordem exata em que foram colados.")
+            for d_k, df_k in novos_por_dia.items():
+                st.session_state["agenda_semana"][d_k] = df_k
+            ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
+            resumo_dias = ", ".join(f"{d} ({len(df_k)})" for d, df_k in novos_por_dia.items())
+            sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente (configure GITHUB_TOKEN/GITHUB_REPO nos Secrets para persistir entre reinícios)."
+            st.success(f"Salvo na ordem exata em: {resumo_dias}{sufixo_gh}")
             st.rerun()
 
     st.markdown("---")
-    df_backup_atual = st.session_state["df_agenda_ordem"][COLUNAS_AGENDA].fillna("")
+    df_backup_semana = exportar_dataframe_semanal(st.session_state["agenda_semana"])
     st.download_button(
-        f"📥 Baixar backup (.csv) na ordem exata ({ARQ_MANUAL.name})",
-        df_backup_atual.to_csv(index=False).encode("utf-8"),
-        ARQ_MANUAL.name,
+        f"📥 Baixar semana inteira (.csv) ({ARQ_SEMANAL.name})",
+        df_backup_semana.to_csv(index=False).encode("utf-8"),
+        ARQ_SEMANAL.name,
         "text/csv",
-        key="dl_backup_ordem_exata",
+        key="dl_backup_semana",
     )
     arq_backup = st.file_uploader(
-        "Subir backup (.csv) salvo anteriormente (substitui mantendo a ordem):",
-        type=["csv"],
-        key="up_backup_ordem_exata",
+        "Importar documento semanal (.csv ou .txt):",
+        type=["csv", "txt"],
+        key="up_backup_semana",
     )
-    if arq_backup is not None and st.button("Restaurar backup (.csv)"):
-        df_rest = pd.read_csv(arq_backup, dtype=str).fillna("")
-        for c in COLUNAS_AGENDA:
-            if c not in df_rest.columns:
-                df_rest[c] = ""
-        df_rest = df_rest[COLUNAS_AGENDA].reset_index(drop=True)
-        st.session_state["df_agenda_ordem"] = df_rest
-        df_rest.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
-        st.success(f"Backup restaurado na ordem exata ({len(df_rest)} evento(s)).")
-        st.rerun()
-st.markdown("### 1. Tabela na ordem exata colada (edite `Atual` e `Projeção` direto na célula)")
+    if arq_backup is not None and st.button("Importar e salvar semana"):
+        if arq_backup.name.upper().endswith(".TXT"):
+            conteudo_txt = arq_backup.read().decode("utf-8", errors="ignore")
+            novos_txt = interpretar_texto_por_dia(conteudo_txt, dia_atual)
+            if not novos_txt:
+                st.warning("Nenhum bloco iniciado por horário HH:MM foi reconhecido no arquivo .txt.")
+            else:
+                for d_k, df_k in novos_txt.items():
+                    st.session_state["agenda_semana"][d_k] = df_k
+                ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
+                sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
+                st.success(f"Arquivo .txt importado na ordem exata{sufixo_gh}")
+                st.rerun()
+        else:
+            df_rest = pd.read_csv(arq_backup, dtype=str).fillna("")
+            for c in COLUNAS_SEMANA:
+                if c not in df_rest.columns:
+                    df_rest[c] = ""
+            novo_mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
+            for d in DIAS_SEMANA:
+                novo_mapa[d] = df_rest[df_rest["Dia"] == d][COLUNAS_AGENDA].reset_index(drop=True)
+            st.session_state["agenda_semana"] = novo_mapa
+            ok_gh = salvar_semana_disco(novo_mapa)
+            sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
+            st.success(f"Semana restaurada ({len(df_rest)} evento(s)){sufixo_gh}")
+            st.rerun()
+
+st.markdown(f"### 1. {dia_atual} — Tabela na ordem exata colada (edite `Atual` e `Projeção` direto na célula)")
 df_edit = st.data_editor(
-    st.session_state["df_agenda_ordem"][COLUNAS_AGENDA],
+    st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA],
     use_container_width=True,
     hide_index=True,
     num_rows="dynamic",
     column_config={"_index": None},
-    key="editor_ordem_exata",
+    key=f"editor_ordem_exata_{dia_atual}",
 )
 
-if st.button("💾 Salvar valores atualizados"):
-    df_salvar = df_edit[COLUNAS_AGENDA].fillna("")
-    st.session_state["df_agenda_ordem"] = df_salvar
-    df_salvar.to_csv(ARQ_MANUAL, index=False, encoding="utf-8")
-    st.success(f"Salvo em {ARQ_MANUAL.name} preservando a ordem exata ({len(df_salvar)} linha(s)).")
+df_edit_limpo = df_edit[COLUNAS_AGENDA].fillna("").reset_index(drop=True)
+if not df_edit_limpo.equals(st.session_state["agenda_semana"][dia_atual].fillna("").reset_index(drop=True)):
+    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+    ARQ_SEMANAL.write_text(exportar_dataframe_semanal(st.session_state["agenda_semana"]).to_csv(index=False), encoding="utf-8")
 
-st.markdown(f"### 2. Leitura automática por horário e legenda de cada dado (cores base: {ativo_cor})")
-df_valid = df_edit[df_edit["Evento"].astype(str).str.strip() != ""].copy()
+if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
+    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+    ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
+    if ok_gh:
+        st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
+    else:
+        st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+st.markdown(f"### 2. {dia_atual} — Leitura automática por horário e legenda de cada dado (cores base: {ativo_cor})")
+df_valid = df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""].copy()
+
+if df_valid.empty:
+    st.info(f"Nenhum evento salvo para {dia_atual}. Abra o bloco 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
 
 for hora, grupo in df_valid.groupby("Hora", sort=False):
     moedas_bloco = ", ".join(dict.fromkeys(grupo["Moeda"].astype(str).tolist()))
@@ -447,6 +601,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
         itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev))
+
     if aguardando_qtd == len(itens_render):
         cor_borda = "#FFD600"
         cls_bloco = "rot-amarelo"
@@ -528,7 +683,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
 
     st.markdown(
         f'<div class="card-bloco" style="border-left: 5px solid {cor_borda};">'
-        f'<div class="titulo-hora" style="color: {cor_borda};">🕒 Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</div>'
+        f'<div class="titulo-hora" style="color: {cor_borda};">🕒 {dia_atual} • Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</div>'
         f'<div class="linha-card"><span class="{cls_bloco}">Interpretação do conjunto:</span> {interpretacao}</div>'
         f'<div class="linha-card"><b>Regra da janela:</b> {nota_janela_horario(hora)}</div>'
         f'<div class="linha-card"><span class="{cls_bloco}">Confluência final — o que observar (absorção):</span> {confluencia_fazer}</div>'
@@ -544,7 +699,6 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 f'<div><span class="titulo-evento" style="color: {cor_ev};">{moeda} — {ev}</span> &nbsp;|&nbsp; {badge}</div>'
                 f'<div class="linha-card"><span class="{cls_item}">O que mede:</span> {regra["resumo"]}</div>'
                 f'<div class="linha-card"><span class="{cls_item}">Legenda automática:</span> {legenda_item}</div>'
-                f'<div class="linha-card"><span class="rot-acima">Acima:</span> {regra["acima"]} &nbsp;|&nbsp; <span class="rot-vermelho">Abaixo:</span> {regra["abaixo"]}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+                f'Acima: {regra["acima"]}  |  Abaixo: {regra["abaixo"]}'
+                f'',unsafe_allow_html=True,
+)
