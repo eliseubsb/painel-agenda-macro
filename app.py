@@ -775,65 +775,74 @@ with col_opt2:
     )
 fator_ativo = 1 if ativo_cor == "WIN" else -1
 
-with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
+with st.expander("📋 Gerar arquivo da semana / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
-        f"Cole eventos para {dia_atual} ou a semana inteira (Segunda a Sexta; outros países além de BR e US são ignorados):",
+        f"1. Cole a agenda bruta (para {dia_atual} ou Segunda a Sexta) apenas para gerar o arquivo .csv (não altera o painel):",
         height=200,
         key="caixa_cola_agenda",
     )
-    if st.button("Aplicar lista colada sem apagar os outros dias"):
-        novos_por_dia = interpretar_texto_por_dia(texto_colado, dia_atual)
-        if not novos_por_dia:
-            st.warning("Nenhum evento BR ou US iniciado por horário HH:MM foi reconhecido no texto colado.")
-        else:
-            for d_k, df_k in novos_por_dia.items():
-                st.session_state["agenda_semana"][d_k] = df_k
-            ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
-            resumo_dias = ", ".join(f"{d} ({len(df_k)})" for d, df_k in novos_por_dia.items())
-            sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente (configure GITHUB_TOKEN/GITHUB_REPO nos Secrets para persistir entre reinícios)."
-            st.success(f"Salvo na ordem exata em: {resumo_dias}{sufixo_gh}")
-            st.rerun()
+    mapa_gerado = interpretar_texto_por_dia(texto_colado, dia_atual)
+    df_gerado = exportar_dataframe_semanal(mapa_gerado)
+    if not df_gerado.empty:
+        resumo_ger = ", ".join(f"{d} ({len(df_k)})" for d, df_k in mapa_gerado.items())
+        st.caption(f"Pronto para baixar (BR e US): {resumo_ger}")
+        st.download_button(
+            "📥 Baixar arquivo gerado (.csv) para importar abaixo",
+            df_gerado.to_csv(index=False).encode("utf-8"),
+            ARQ_SEMANAL.name,
+            "text/csv",
+            key="dl_arquivo_gerado",
+        )
+    elif texto_colado.strip():
+        st.warning("Nenhum evento BR ou US iniciado por horário HH:MM foi reconhecido no texto colado.")
 
     st.markdown("---")
     df_backup_semana = exportar_dataframe_semanal(st.session_state["agenda_semana"])
     st.download_button(
-        f"📥 Baixar semana inteira (.csv) ({ARQ_SEMANAL.name})",
+        f"📥 Baixar semana atual salva no painel (.csv) ({ARQ_SEMANAL.name})",
         df_backup_semana.to_csv(index=False).encode("utf-8"),
         ARQ_SEMANAL.name,
         "text/csv",
         key="dl_backup_semana",
     )
     arq_backup = st.file_uploader(
-        "Importar documento semanal (.csv ou .txt):",
+        "2. Subir arquivo semanal (.csv ou .txt) — substitui todos os dias antigos ao clicar abaixo:",
         type=["csv", "txt"],
         key="up_backup_semana",
     )
-    if arq_backup is not None and st.button("Importar e salvar semana"):
+    if arq_backup is not None and st.button("Importar e salvar semana", key="btn_importar_semana"):
+        novo_mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
         if arq_backup.name.upper().endswith(".TXT"):
             conteudo_txt = arq_backup.read().decode("utf-8", errors="ignore")
             novos_txt = interpretar_texto_por_dia(conteudo_txt, dia_atual)
             if not novos_txt:
-                st.warning("Nenhum evento BR ou US iniciado por horário HH:MM foi reconhecido no arquivo .txt.")
+                st.warning("Nenhum evento BR ou US iniciado por horário HH:MM foi reconhecido no arquivo .txt. Dados atuais mantidos.")
             else:
                 for d_k, df_k in novos_txt.items():
-                    st.session_state["agenda_semana"][d_k] = df_k
-                ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
+                    if d_k in novo_mapa:
+                        novo_mapa[d_k] = filtrar_br_us(df_k)
+                st.session_state["agenda_semana"] = novo_mapa
+                ok_gh = salvar_semana_disco(novo_mapa)
                 sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
-                st.success(f"Arquivo .txt importado na ordem exata{sufixo_gh}")
+                st.success(f"Dados antigos apagados e nova semana .txt carregada{sufixo_gh}")
                 st.rerun()
         else:
             df_rest = pd.read_csv(arq_backup, dtype=str).fillna("")
             for c in COLUNAS_SEMANA:
                 if c not in df_rest.columns:
                     df_rest[c] = ""
-            novo_mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
             for d in DIAS_SEMANA:
                 novo_mapa[d] = filtrar_br_us(df_rest[df_rest["Dia"] == d])
-            st.session_state["agenda_semana"] = novo_mapa
-            ok_gh = salvar_semana_disco(novo_mapa)
-            sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
-            st.success(f"Semana restaurada (somente BR e US){sufixo_gh}")
-            st.rerun()
+            total_novo = sum(len(novo_mapa[d]) for d in DIAS_SEMANA)
+            if total_novo == 0:
+                st.warning("Nenhum evento BR ou US encontrado no arquivo .csv. Dados atuais mantidos.")
+            else:
+                st.session_state["agenda_semana"] = novo_mapa
+                ok_gh = salvar_semana_disco(novo_mapa)
+                sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
+                st.success(f"Dados antigos apagados e nova semana .csv carregada ({total_novo} linha(s)){sufixo_gh}")
+                st.rerun()
+
 with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próximo)", expanded=False):
     tipo_doc = st.radio("Documento para atualizar:", ["Ata do Copom", "Boletim Focus"], horizontal=True, key="tipo_doc_bc")
     arq_doc = st.file_uploader("Enviar arquivo (.pdf ou .txt):", type=["pdf", "txt"], key="up_doc_bc")
