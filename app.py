@@ -950,6 +950,21 @@ if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
         st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
     else:
         st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+with st.expander(f"🧭 Checklist rápido de absorção no 5Min (base: {ativo_cor})", expanded=False):
+    outro_chk = "WDO" if ativo_cor == "WIN" else "WIN"
+    st.markdown(
+        f'<div class="card-bloco" style="border-left: 5px solid #58A6FF;">'
+        f'<div class="titulo-hora" style="color: #58A6FF;">Como confirmar absorção e virada contra a notícia ({ativo_cor} • 5Min)</div>'
+        f'<div class="linha-card"><b>1. Primeiro candle de 5Min:</b> não clique no primeiro minuto; marque a máxima e a mínima do candle da notícia.</div>'
+        f'<div class="linha-card"><b>2. Pavio sem continuação:</b> preço espeta a favor da notícia, fecha longe do extremo deixando pavio e o candle seguinte não renova.</div>'
+        f'<div class="linha-card"><b>3. Correlacionados:</b> em juros/inflação/fiscal, valide se DI1FUT e DXY perderam força e IFNC segurou extremo (Plot5/Plot6); em petróleo (12:30), olhe PETR4.</div>'
+        f'<div class="linha-card"><span class="rot-verde">Notícia de BAIXA no {ativo_cor} absorvida:</span> varre mínima, deixa pavio inferior e fecha de volta acima da máxima do candle de impacto (stop abaixo da mínima).</div>'
+        f'<div class="linha-card"><span class="rot-vermelho">Notícia de ALTA no {ativo_cor} absorvida:</span> varre máxima, deixa pavio superior e fecha de volta abaixo da mínima do candle de impacto (stop acima da máxima).</div>'
+        f'<div class="linha-card"><span class="rot-amarelo">Descartar virada se:</span> candle de 5Min fechar cheio no extremo sem pavio e WIN + IFNC romperem juntos contra {outro_ativo}.</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
 st.markdown(f"### 2. {dia_atual} — Leitura por horário BR e US (cores base: {ativo_cor})")
 df_valid = filtrar_br_us(df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""])
 
