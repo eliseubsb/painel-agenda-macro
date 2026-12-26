@@ -534,6 +534,21 @@ ativo_cor = st.radio(
 )
 fator_ativo = 1 if ativo_cor == "WIN" else -1
 
+df_dia_completo = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
+moedas_dia_up = df_dia_completo["Moeda"].astype(str).str.strip().str.upper()
+qtd_ext_dia = int(moedas_dia_up.isin(MOEDAS_EXTERNAS).sum())
+if dia_atual == "Segunda":
+    df_dom_cnt = st.session_state["agenda_semana"].get("Domingo", pd.DataFrame(columns=COLUNAS_AGENDA))
+    m_dom_up = df_dom_cnt["Moeda"].astype(str).str.strip().str.upper()
+    ev_dom_ok = df_dom_cnt["Evento"].astype(str).str.strip() != ""
+    qtd_ext_dia += int((m_dom_up.isin(MOEDAS_EXTERNAS) & ev_dom_ok).sum())
+
+mostrar_macro = st.toggle(
+    f"Mostrar países externos na tabela e no resumo macro ({qtd_ext_dia} item(ns): CN, EU, DE, UK, JP)",
+    value=False,
+    key="toggle_macro_externo",
+)
+
 with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
         f"Cole eventos para {dia_atual} (pode incluir CN, EU, DE, UK e JP junto com BR e US) ou a semana inteira separando por Domingo a Sexta:",
@@ -593,7 +608,6 @@ with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)"
             sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
             st.success(f"Semana restaurada ({len(df_rest)} evento(s)){sufixo_gh}")
             st.rerun()
-
 st.markdown(f"### 1. {dia_atual} — Tabela na ordem exata colada (edite `Atual` e `Projeção` direto na célula)")
 if st.button(f"➕ Adicionar linhas CN, EU, UK e JP em {dia_atual}"):
     df_atual_dia = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("")
@@ -607,46 +621,58 @@ if st.button(f"➕ Adicionar linhas CN, EU, UK e JP em {dia_atual}"):
     else:
         st.info(f"{dia_atual} já possui linhas de CN, EU, UK e JP na tabela.")
 
+df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
+mask_ext_tab = df_base_tab["Moeda"].astype(str).str.strip().str.upper().isin(MOEDAS_EXTERNAS)
+df_ext_oculto = df_base_tab[mask_ext_tab].reset_index(drop=True)
+df_para_editor = df_base_tab if mostrar_macro else df_base_tab[~mask_ext_tab].reset_index(drop=True)
+
 df_edit = st.data_editor(
-    st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA],
+    df_para_editor,
     use_container_width=True,
     hide_index=True,
     num_rows="dynamic",
     column_config={"_index": None},
-    key=f"editor_ordem_exata_{dia_atual}",
+    key=f"editor_ordem_exata_{dia_atual}_{int(mostrar_macro)}",
 )
 
-df_edit_limpo = df_edit[COLUNAS_AGENDA].fillna("").reset_index(drop=True)
-if not df_edit_limpo.equals(st.session_state["agenda_semana"][dia_atual].fillna("").reset_index(drop=True)):
-    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+df_edit_vis = df_edit[COLUNAS_AGENDA].fillna("").reset_index(drop=True)
+if mostrar_macro:
+    df_edit_completo = df_edit_vis
+else:
+    df_edit_completo = pd.concat([df_edit_vis, df_ext_oculto], ignore_index=True).reset_index(drop=True)
+
+if not df_edit_completo.equals(df_base_tab):
+    st.session_state["agenda_semana"][dia_atual] = df_edit_completo
     ARQ_SEMANAL.write_text(exportar_dataframe_semanal(st.session_state["agenda_semana"]).to_csv(index=False), encoding="utf-8")
 
 if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
-    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+    st.session_state["agenda_semana"][dia_atual] = df_edit_completo
     ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
     if ok_gh:
-        st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
+        st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_completo)} linha(s)).")
     else:
-        st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+        st.info(f"{dia_atual} salvo localmente ({len(df_edit_completo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
 st.markdown(f"### 2. {dia_atual} — Correlação macro por horário e checklist de confirmação (cores base: {ativo_cor})")
-df_valid = df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""].copy()
+df_todos = df_edit_completo[df_edit_completo["Evento"].astype(str).str.strip() != ""].copy()
+df_todos["_moeda_up"] = df_todos["Moeda"].astype(str).str.strip().str.upper()
 
-if df_valid.empty and dia_atual != "Segunda":
-    st.info(f"Nenhum evento salvo para {dia_atual}. Abra o bloco 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
-
-df_valid["_moeda_up"] = df_valid["Moeda"].astype(str).str.strip().str.upper()
-df_ext = df_valid[df_valid["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
-df_valid = df_valid[~df_valid["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
+df_ext = df_todos[df_todos["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
+df_valid = df_todos[df_todos["_moeda_up"].isin({"BR", "US"})].copy()
 
 if dia_atual == "Segunda":
     df_dom = st.session_state["agenda_semana"].get("Domingo", pd.DataFrame(columns=COLUNAS_AGENDA)).copy()
     df_dom = df_dom[df_dom["Evento"].astype(str).str.strip() != ""].copy()
     if not df_dom.empty:
         df_dom["_moeda_up"] = df_dom["Moeda"].astype(str).str.strip().str.upper()
-        df_dom["Hora"] = "Dom " + df_dom["Hora"].astype(str).str.strip()
-        df_ext = pd.concat([df_dom, df_ext], ignore_index=True)
+        df_dom = df_dom[df_dom["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
+        if not df_dom.empty:
+            df_dom["Hora"] = "Dom " + df_dom["Hora"].astype(str).str.strip()
+            df_ext = pd.concat([df_dom, df_ext], ignore_index=True)
 
-if not df_ext.empty:
+if df_valid.empty:
+    st.info(f"Nenhum evento BR/US salvo para {dia_atual}. Abra 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
+
+if mostrar_macro and not df_ext.empty:
     ext_alta = 0
     ext_baixa = 0
     linhas_ext = []
@@ -688,16 +714,15 @@ if not df_ext.empty:
         resumo_ext = "Madrugada mista ou neutra"
 
     itens_html = "<br>".join(linhas_ext)
-    st.markdown(
-        f'<div class="card-bloco" style="border-left: 5px solid {cor_ext};">'
-        f'<div class="titulo-hora" style="color: {cor_ext};">🌍 Antes de BR e US (Domingo, China, Euro, Reino Unido e Japão) — {resumo_ext}</div>'
-        f'<div class="linha-card">{itens_html}</div>'
-        f'<div class="linha-card"><b>Regra de correlação:</b> só opere na direção externa se VALE3, IFNC e DXY confirmarem '
-        f'após 10h00 BRT; se divergirem (Plot5/Plot6), descarte a entrada a favor da notícia.</div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
+    with st.expander(f"🌍 Macro externo (Domingo, CN, EU, DE, UK, JP) — {resumo_ext}", expanded=False):
+        st.markdown(
+            f'<div class="card-bloco" style="border-left: 5px solid {cor_ext};">'
+            f'<div class="linha-card">{itens_html}</div>'
+            f'<div class="linha-card"><b>Regra de correlação:</b> só opere na direção externa se VALE3, IFNC e DXY confirmarem '
+            f'após 10h00 BRT; se divergirem (Plot5/Plot6), descarte a entrada a favor da notícia.</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 for hora, grupo in df_valid.groupby("Hora", sort=False):
     moedas_bloco = ", ".join(dict.fromkeys(grupo["Moeda"].astype(str).tolist()))
     peso_alta_ref = 0
