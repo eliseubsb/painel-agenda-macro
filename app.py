@@ -6,7 +6,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(
-    page_title="Agenda Econômica B3 • Correlação Macro (Ordem Original)",
+    page_title="Agenda Econômica B3 • BR e US (Ordem Original)",
     page_icon="📅",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -91,7 +91,7 @@ st.markdown(
 """,
     unsafe_allow_html=True,
 )
-MOEDAS_EXTERNAS = {"CN", "JP", "EU", "DE", "UK"}
+MOEDAS_PERMITIDAS = {"BR", "US"}
 
 # sinal_acima (base WIN): -1 = pressiona WIN para baixo / apoia WDO para cima (hawkish)
 #                         +1 = apoia WIN para cima / cede WDO para baixo (dovish)
@@ -103,8 +103,8 @@ REGRAS_B3 = [
         "Risco fiscal: acima da projeção aumenta o prêmio exigido na curva de juros (DI1), pressionando WIN e apoiando WDO.",
         "WIN: pressão de BAIXA | WDO: apoio de ALTA (prêmio fiscal sobe)",
         "WIN: apoio de ALTA | WDO: alívio de BAIXA (alívio fiscal)",
-        "DI1FUT cedendo + IFNC subindo (acompanha visão macro de compra no WIN / venda no WDO)",
-        "DI1FUT subindo + IFNC caindo (acompanha visão macro de venda no WIN / compra no WDO)",
+        "DI1FUT cedendo + IFNC subindo (compra no WIN / venda no WDO)",
+        "DI1FUT subindo + IFNC caindo (venda no WIN / compra no WDO)",
         "Se DI1FUT fizer o oposto do dado fiscal, descarte a entrada a favor da notícia.",
     ),
     (
@@ -160,7 +160,7 @@ REGRAS_B3 = [
         "WIN: apoio de ALTA se não indicar recessão | WDO: viés de BAIXA",
         "DI1FUT cedendo + IFNC e VALE3 subindo (compra no WIN / venda no WDO)",
         "DXY e DI1FUT subindo + IFNC caindo (venda no WIN / compra no WDO)",
-        "Se IFNC e VALE3 divergirem da direção macro do dado, descarte entrada a favor da notícia.",
+        "Se IFNC e VALE3 divergirem da direção do dado, descarte entrada a favor da notícia.",
     ),
 ]
 
@@ -174,58 +174,9 @@ REGRA_PADRAO = (
     "VALE3 + IFNC caindo e WDO subindo",
     "Sem confirmação conjunta de IFNC e DI1FUT, trate apenas como ruído.",
 )
-def classificar_evento_b3(nome_evento, moeda=""):
+
+def classificar_evento_b3(nome_evento):
     up = str(nome_evento).upper()
-    m_up = str(moeda).strip().upper()
-
-    if m_up == "CN":
-        return {
-            "tipo": "china",
-            "sinal_acima": +1,
-            "resumo": "China (minério e commodities): dado forte ou estímulo puxa VALE3 e siderúrgicas (peso forte no WIN).",
-            "acima": "WIN: apoio de ALTA (minério/VALE3) | WDO: alívio de BAIXA",
-            "abaixo": "WIN: pressão de BAIXA (minério/VALE3) | WDO: apoio de ALTA",
-            "conf_alta_win": "VALE3 e IFNC acima da abertura/máxima após 10h00 BRT (busca compra no WIN / venda no WDO)",
-            "conf_baixa_win": "VALE3 caindo após 10h00 BRT + WDO acima da abertura (busca venda no WIN / compra no WDO)",
-            "descarte": "Se o dado da China veio forte mas VALE3 cair às 10h00 BRT, descarte a compra no WIN a favor do dado.",
-        }
-
-    if m_up == "JP":
-        return {
-            "tipo": "japao",
-            "sinal_acima": -1,
-            "resumo": "Japão (carry trade e juros globais): aperto ou inflação alta em Tóquio pressiona risco e Treasuries.",
-            "acima": "WIN: pressão de BAIXA (desmonte de risco) | WDO: apoio de ALTA",
-            "abaixo": "WIN: apoio de ALTA (alívio de risco) | WDO: alívio de BAIXA",
-            "conf_alta_win": "DXY cedendo + IFNC e VALE3 subindo (busca compra no WIN / venda no WDO)",
-            "conf_baixa_win": "DXY e DI1FUT subindo + IFNC caindo (busca venda no WIN / compra no WDO)",
-            "descarte": "Se DXY e DI1FUT não acompanharem na abertura das 09h00 BRT, o choque asiático já foi absorvido.",
-        }
-
-    if m_up in ("EU", "DE"):
-        return {
-            "tipo": "europa",
-            "sinal_acima": +1,
-            "resumo": "Europa (peso de 57,6% do euro no DXY): dado forte fortalece o euro e tende a ceder o DXY.",
-            "acima": "WIN: apoio moderado de ALTA (DXY cede) | WDO: alívio de BAIXA",
-            "abaixo": "WIN: pressão moderada de BAIXA (DXY sobe) | WDO: apoio de ALTA",
-            "conf_alta_win": "DXY cedendo + VALE3 e IFNC subindo (busca compra no WIN / venda no WDO)",
-            "conf_baixa_win": "DXY subindo + WDO rompendo máxima (busca compra no WDO / venda no WIN)",
-            "descarte": "Se o DXY andar ao contrário do dado europeu, descarte o viés externo.",
-        }
-
-    if m_up == "UK":
-        return {
-            "tipo": "reino_unido",
-            "sinal_acima": +1,
-            "resumo": "Reino Unido (libra pesa 11,9% no DXY e contagia juros globais na abertura de Londres).",
-            "acima": "WIN: apoio moderado de ALTA (DXY cede) | WDO: alívio de BAIXA",
-            "abaixo": "WIN: pressão moderada de BAIXA (DXY sobe) | WDO: apoio de ALTA",
-            "conf_alta_win": "DXY cedendo + IFNC e VALE3 firmes (busca compra no WIN / venda no WDO)",
-            "conf_baixa_win": "DXY e DI1FUT subindo + WDO firme (busca compra no WDO / venda no WIN)",
-            "descarte": "Se DXY e DI1FUT não acompanharem às 09h00 BRT, descarte o viés de Londres.",
-        }
-
     for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo, c_alta, c_baixa, desc in REGRAS_B3:
         if any(k in up for k in chaves):
             return {
@@ -319,13 +270,6 @@ MAPA_DIAS_TEXTO = {
     "SEX": "Sexta",
 }
 
-MODELO_EXTERNOS_MACRO = [
-    {"Hora": "05:00", "Moeda": "EU", "Evento": "IPC / PMI Zona do Euro (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Hora": "04:00", "Moeda": "UK", "Evento": "IPC / PIB Reino Unido (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Hora": "20:30", "Moeda": "JP", "Evento": "IPC Tóquio / Decisão BoJ (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Hora": "22:30", "Moeda": "CN", "Evento": "PMI / Lucro Industrial China (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
-]
-
 AGENDA_INICIAL = [
     {"Hora": "09:00", "Moeda": "BR", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,22%"},
     {"Hora": "09:00", "Moeda": "BR", "Evento": "IPCA-15 Acumulado 12 meses (Anual) (Dez)", "Atual": "5,08%", "Projeção": "", "Anterior": "4,64%"},
@@ -352,6 +296,13 @@ AGENDA_INICIAL = [
     {"Hora": "15:00", "Moeda": "US", "Evento": "Leilão TIPS a 5 anos", "Atual": "2,712%", "Projeção": "", "Anterior": "2,367%"},
     {"Hora": "15:30", "Moeda": "US", "Evento": "GDPNow do Fed de Atlanta (Q4)", "Atual": "0,8%", "Projeção": "1,5%", "Anterior": "1,5%"},
 ]
+def filtrar_br_us(df):
+    if df is None or df.empty:
+        return pd.DataFrame(columns=COLUNAS_AGENDA)
+    tmp = df[COLUNAS_AGENDA].fillna("").copy()
+    tmp["Moeda"] = tmp["Moeda"].astype(str).str.strip().str.upper()
+    return tmp[tmp["Moeda"].isin(MOEDAS_PERMITIDAS)].reset_index(drop=True)
+
 def detectar_dia_cabecalho(linha):
     limpa = re.sub(r"[^A-ZÇÃÉÍÓÚ\- ]", "", str(linha or "").upper()).strip()
     if limpa in MAPA_DIAS_TEXTO:
@@ -381,7 +332,7 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
         hora = ln_strip
         if i + 2 >= len(linhas):
             break
-        moeda = linhas[i + 1].strip()
+        moeda = linhas[i + 1].strip().upper()
         evento = re.sub(r"\s+", " ", linhas[i + 2].strip())
         i += 3
 
@@ -393,6 +344,9 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
             for p in linhas[i].split("\t"):
                 brutos_vals.append(p.strip())
             i += 1
+
+        if moeda not in MOEDAS_PERMITIDAS:
+            continue
 
         while brutos_vals and brutos_vals[-1] == "":
             brutos_vals.pop()
@@ -480,7 +434,7 @@ def carregar_semana_salva():
                 if c not in df_s.columns:
                     df_s[c] = ""
             for d in DIAS_SEMANA:
-                mapa[d] = df_s[df_s["Dia"] == d][COLUNAS_AGENDA].reset_index(drop=True)
+                mapa[d] = filtrar_br_us(df_s[df_s["Dia"] == d])
             return mapa
         except Exception:
             pass
@@ -490,9 +444,9 @@ def carregar_semana_salva():
 def exportar_dataframe_semanal(mapa_dias):
     partes = []
     for d in DIAS_SEMANA:
-        df_d = mapa_dias.get(d, pd.DataFrame(columns=COLUNAS_AGENDA)).fillna("")
+        df_d = filtrar_br_us(mapa_dias.get(d, pd.DataFrame(columns=COLUNAS_AGENDA)))
         if not df_d.empty:
-            tmp = df_d[COLUNAS_AGENDA].copy()
+            tmp = df_d.copy()
             tmp.insert(0, "Dia", d)
             partes.append(tmp)
     if not partes:
@@ -504,14 +458,15 @@ def salvar_semana_disco(mapa_dias):
     texto_csv = df_all.to_csv(index=False)
     ARQ_SEMANAL.write_text(texto_csv, encoding="utf-8")
     return _gravar_csv_github(texto_csv)
-st.title("📅 Agenda Econômica B3 • Correlação Macro (Ordem Exata Colada)")
-st.caption("Checklist de correlação para validar se VALE3, PETR4, IFNC, DI1FUT e DXY acompanham a visão macro do dado.")
+st.title("📅 Agenda Econômica B3 • Somente BR e US (Ordem Exata Colada)")
+st.caption("Leitura exclusiva de Brasil (BR) e Estados Unidos (US), mantendo a sequência exata em que você colou.")
 
 if "agenda_semana" not in st.session_state:
     st.session_state["agenda_semana"] = carregar_semana_salva()
 for _d_init in DIAS_SEMANA:
-    if _d_init not in st.session_state["agenda_semana"]:
-        st.session_state["agenda_semana"][_d_init] = pd.DataFrame(columns=COLUNAS_AGENDA)
+    st.session_state["agenda_semana"][_d_init] = filtrar_br_us(
+        st.session_state["agenda_semana"].get(_d_init, pd.DataFrame(columns=COLUNAS_AGENDA))
+    )
 if "dia_ativo" not in st.session_state:
     st.session_state["dia_ativo"] = "Segunda"
 
@@ -534,31 +489,16 @@ ativo_cor = st.radio(
 )
 fator_ativo = 1 if ativo_cor == "WIN" else -1
 
-df_dia_completo = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
-moedas_dia_up = df_dia_completo["Moeda"].astype(str).str.strip().str.upper()
-qtd_ext_dia = int(moedas_dia_up.isin(MOEDAS_EXTERNAS).sum())
-if dia_atual == "Segunda":
-    df_dom_cnt = st.session_state["agenda_semana"].get("Domingo", pd.DataFrame(columns=COLUNAS_AGENDA))
-    m_dom_up = df_dom_cnt["Moeda"].astype(str).str.strip().str.upper()
-    ev_dom_ok = df_dom_cnt["Evento"].astype(str).str.strip() != ""
-    qtd_ext_dia += int((m_dom_up.isin(MOEDAS_EXTERNAS) & ev_dom_ok).sum())
-
-mostrar_macro = st.toggle(
-    f"Mostrar países externos na tabela e no resumo macro ({qtd_ext_dia} item(ns): CN, EU, DE, UK, JP)",
-    value=False,
-    key="toggle_macro_externo",
-)
-
 with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
-        f"Cole eventos para {dia_atual} (pode incluir CN, EU, DE, UK e JP junto com BR e US) ou a semana inteira separando por Domingo a Sexta:",
+        f"Cole eventos para {dia_atual} ou a semana inteira (outros países além de BR e US são ignorados automaticamente):",
         height=200,
         key="caixa_cola_agenda",
     )
     if st.button("Aplicar lista colada sem apagar os outros dias"):
         novos_por_dia = interpretar_texto_por_dia(texto_colado, dia_atual)
         if not novos_por_dia:
-            st.warning("Nenhum bloco iniciado por horário HH:MM foi reconhecido no texto colado.")
+            st.warning("Nenhum evento BR ou US iniciado por horário HH:MM foi reconhecido no texto colado.")
         else:
             for d_k, df_k in novos_por_dia.items():
                 st.session_state["agenda_semana"][d_k] = df_k
@@ -587,7 +527,7 @@ with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)"
             conteudo_txt = arq_backup.read().decode("utf-8", errors="ignore")
             novos_txt = interpretar_texto_por_dia(conteudo_txt, dia_atual)
             if not novos_txt:
-                st.warning("Nenhum bloco iniciado por horário HH:MM foi reconhecido no arquivo .txt.")
+                st.warning("Nenhum evento BR ou US iniciado por horário HH:MM foi reconhecido no arquivo .txt.")
             else:
                 for d_k, df_k in novos_txt.items():
                     st.session_state["agenda_semana"][d_k] = df_k
@@ -602,127 +542,43 @@ with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)"
                     df_rest[c] = ""
             novo_mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
             for d in DIAS_SEMANA:
-                novo_mapa[d] = df_rest[df_rest["Dia"] == d][COLUNAS_AGENDA].reset_index(drop=True)
+                novo_mapa[d] = filtrar_br_us(df_rest[df_rest["Dia"] == d])
             st.session_state["agenda_semana"] = novo_mapa
             ok_gh = salvar_semana_disco(novo_mapa)
             sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
-            st.success(f"Semana restaurada ({len(df_rest)} evento(s)){sufixo_gh}")
+            st.success(f"Semana restaurada (somente BR e US){sufixo_gh}")
             st.rerun()
-st.markdown(f"### 1. {dia_atual} — Tabela na ordem exata colada (edite `Atual` e `Projeção` direto na célula)")
-if st.button(f"➕ Adicionar linhas CN, EU, UK e JP em {dia_atual}"):
-    df_atual_dia = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("")
-    moedas_presentes = set(df_atual_dia["Moeda"].astype(str).str.strip().str.upper().tolist())
-    faltantes = [m for m in MODELO_EXTERNOS_MACRO if m["Moeda"] not in moedas_presentes]
-    if faltantes:
-        df_comb = pd.concat([df_atual_dia, pd.DataFrame(faltantes, columns=COLUNAS_AGENDA)], ignore_index=True)
-        st.session_state["agenda_semana"][dia_atual] = df_comb
-        salvar_semana_disco(st.session_state["agenda_semana"])
-        st.rerun()
-    else:
-        st.info(f"{dia_atual} já possui linhas de CN, EU, UK e JP na tabela.")
 
+st.markdown(f"### 1. {dia_atual} — Tabela BR e US na ordem exata colada")
 df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
-mask_ext_tab = df_base_tab["Moeda"].astype(str).str.strip().str.upper().isin(MOEDAS_EXTERNAS)
-df_ext_oculto = df_base_tab[mask_ext_tab].reset_index(drop=True)
-df_para_editor = df_base_tab if mostrar_macro else df_base_tab[~mask_ext_tab].reset_index(drop=True)
 
 df_edit = st.data_editor(
-    df_para_editor,
+    df_base_tab,
     use_container_width=True,
     hide_index=True,
     num_rows="dynamic",
     column_config={"_index": None},
-    key=f"editor_ordem_exata_{dia_atual}_{int(mostrar_macro)}",
+    key=f"editor_ordem_exata_{dia_atual}",
 )
 
-df_edit_vis = df_edit[COLUNAS_AGENDA].fillna("").reset_index(drop=True)
-if mostrar_macro:
-    df_edit_completo = df_edit_vis
-else:
-    df_edit_completo = pd.concat([df_edit_vis, df_ext_oculto], ignore_index=True).reset_index(drop=True)
-
-if not df_edit_completo.equals(df_base_tab):
-    st.session_state["agenda_semana"][dia_atual] = df_edit_completo
+df_edit_limpo = df_edit[COLUNAS_AGENDA].fillna("").reset_index(drop=True)
+if not df_edit_limpo.equals(df_base_tab):
+    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
     ARQ_SEMANAL.write_text(exportar_dataframe_semanal(st.session_state["agenda_semana"]).to_csv(index=False), encoding="utf-8")
 
 if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
-    st.session_state["agenda_semana"][dia_atual] = df_edit_completo
+    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
     ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
     if ok_gh:
-        st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_completo)} linha(s)).")
+        st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
     else:
-        st.info(f"{dia_atual} salvo localmente ({len(df_edit_completo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
-st.markdown(f"### 2. {dia_atual} — Correlação macro por horário e checklist de confirmação (cores base: {ativo_cor})")
-df_todos = df_edit_completo[df_edit_completo["Evento"].astype(str).str.strip() != ""].copy()
-df_todos["_moeda_up"] = df_todos["Moeda"].astype(str).str.strip().str.upper()
-
-df_ext = df_todos[df_todos["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
-df_valid = df_todos[df_todos["_moeda_up"].isin({"BR", "US"})].copy()
-
-if dia_atual == "Segunda":
-    df_dom = st.session_state["agenda_semana"].get("Domingo", pd.DataFrame(columns=COLUNAS_AGENDA)).copy()
-    df_dom = df_dom[df_dom["Evento"].astype(str).str.strip() != ""].copy()
-    if not df_dom.empty:
-        df_dom["_moeda_up"] = df_dom["Moeda"].astype(str).str.strip().str.upper()
-        df_dom = df_dom[df_dom["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
-        if not df_dom.empty:
-            df_dom["Hora"] = "Dom " + df_dom["Hora"].astype(str).str.strip()
-            df_ext = pd.concat([df_dom, df_ext], ignore_index=True)
+        st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+st.markdown(f"### 2. {dia_atual} — Leitura por horário BR e US (cores base: {ativo_cor})")
+df_valid = filtrar_br_us(df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""])
 
 if df_valid.empty:
-    st.info(f"Nenhum evento BR/US salvo para {dia_atual}. Abra 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
+    st.info(f"Nenhum evento BR ou US salvo para {dia_atual}. Abra 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
 
-if mostrar_macro and not df_ext.empty:
-    ext_alta = 0
-    ext_baixa = 0
-    linhas_ext = []
-
-    for _, r_ext in df_ext.iterrows():
-        m_ext = r_ext["_moeda_up"]
-        ev_ext = str(r_ext.get("Evento", "")).strip()
-        h_ext = str(r_ext.get("Hora", "")).strip()
-        at_s = str(r_ext.get("Atual", "") or "").strip()
-        pr_s = str(r_ext.get("Projeção", "") or "").strip()
-        an_s = str(r_ext.get("Anterior", "") or "").strip()
-
-        reg_e = classificar_evento_b3(ev_ext, m_ext)
-        v_at = converter_numero(at_s)
-        v_pr = converter_numero(pr_s)
-        v_ref = v_pr if v_pr is not None else converter_numero(an_s)
-
-        if v_at is None or v_ref is None or abs(v_at - v_ref) < 1e-9:
-            linhas_ext.append(f"• {h_ext} ({m_ext}) {ev_ext}: neutro / aguardando — validar VALE3, IFNC e DXY")
-        else:
-            lado_win_e = reg_e["sinal_acima"] if v_at > v_ref else -reg_e["sinal_acima"]
-            dir_e = lado_win_e * fator_ativo
-            conf_e = reg_e["conf_alta_win"] if lado_win_e >= 0 else reg_e["conf_baixa_win"]
-            if dir_e > 0:
-                ext_alta += 1
-                linhas_ext.append(f"• {h_ext} ({m_ext}) {ev_ext}: ALTA {ativo_cor} — confirmar com: {conf_e}")
-            elif dir_e < 0:
-                ext_baixa += 1
-                linhas_ext.append(f"• {h_ext} ({m_ext}) {ev_ext}: BAIXA {ativo_cor} — confirmar com: {conf_e}")
-
-    if ext_alta > 0 and ext_baixa == 0:
-        cor_ext = "#00E676"
-        resumo_ext = f"Madrugada a favor de ALTA em {ativo_cor} ({ext_alta} sinal(is))"
-    elif ext_baixa > 0 and ext_alta == 0:
-        cor_ext = "#FF5252"
-        resumo_ext = f"Madrugada a favor de BAIXA em {ativo_cor} ({ext_baixa} sinal(is))"
-    else:
-        cor_ext = "#FFD600"
-        resumo_ext = "Madrugada mista ou neutra"
-
-    itens_html = "<br>".join(linhas_ext)
-    with st.expander(f"🌍 Macro externo (Domingo, CN, EU, DE, UK, JP) — {resumo_ext}", expanded=False):
-        st.markdown(
-            f'<div class="card-bloco" style="border-left: 5px solid {cor_ext};">'
-            f'<div class="linha-card">{itens_html}</div>'
-            f'<div class="linha-card"><b>Regra de correlação:</b> só opere na direção externa se VALE3, IFNC e DXY confirmarem '
-            f'após 10h00 BRT; se divergirem (Plot5/Plot6), descarte a entrada a favor da notícia.</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
 for hora, grupo in df_valid.groupby("Hora", sort=False):
     moedas_bloco = ", ".join(dict.fromkeys(grupo["Moeda"].astype(str).tolist()))
     peso_alta_ref = 0
@@ -738,7 +594,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         proj_s = str(row.get("Projeção", "") or "").strip()
         ant_s = str(row.get("Anterior", "") or "").strip()
 
-        regra = classificar_evento_b3(ev, moeda)
+        regra = classificar_evento_b3(ev)
         v_at = converter_numero(atual_s)
         v_pr = converter_numero(proj_s)
         v_an = converter_numero(ant_s)
@@ -840,7 +696,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
         veredito = f"PACOTE ALINHADO: VIÉS ALTA {ativo_cor} / BAIXA {outro_ativo} (força {peso_alta_ref})"
         interpretacao = (
-            f"Visão macro favorece alta de {ativo_cor} e queda de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
+            f"Visão favorece alta de {ativo_cor} e queda de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
         confluencia_fazer = (
             "A favor do dado: confirme VALE3/IFNC firmes e DI1FUT/DXY cedendo. "
@@ -855,7 +711,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
         veredito = f"PACOTE ALINHADO: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (força {peso_baixa_ref})"
         interpretacao = (
-            f"Visão macro favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
+            f"Visão favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
         confluencia_fazer = (
             "A favor do dado: confirme DI1FUT/DXY subindo e IFNC/VALE3 cedendo. "
@@ -897,6 +753,5 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 f'<div class="linha-card"><span class="{cls_item}">Confirmação de correlação (a favor):</span> {texto_conf}</div>'
                 f'<div class="linha-card"><span class="rot-vermelho">Descartar se:</span> {regra["descarte"]}</div>'
                 f'<div class="linha-card"><span class="rot-acima">Acima:</span> {regra["acima"]} &nbsp;|&nbsp; <span class="rot-vermelho">Abaixo:</span> {regra["abaixo"]}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+                f'',unsafe_allow_html=True,
+)
