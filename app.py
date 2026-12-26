@@ -1035,13 +1035,19 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 cls_item = "rot-verde"
                 cor_ev = "#00E676"
                 badge = f'<span class="badge-alta">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés ALTA {ativo_cor}{tag_peso}</span>'
-                     else:
+            elif direcao_ref < 0:
+                peso_baixa_ref += peso_ev
+                cls_item = "rot-vermelho"
+                cor_ev = "#FF5252"
+                badge = f'<span class="badge-baixa">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Viés BAIXA {ativo_cor}{tag_peso}</span>'
+            else:
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
                 badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro{tag_peso}</span>'
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
         itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
+
 
 ### Parte 10 de 10 (`app.py` — `painel-agenda-macro`)
 ```python
