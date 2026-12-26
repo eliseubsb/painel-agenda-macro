@@ -777,7 +777,6 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
         )
 
     focus_salvo = st.session_state["resumos_bc"].get("focus")
-      focus_salvo = st.session_state["resumos_bc"].get("focus")
     if focus_salvo:
         linhas_f = focus_salvo.get("linhas", [])
         if linhas_f and isinstance(linhas_f[0], dict):
@@ -833,7 +832,6 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
                 unsafe_allow_html=True,
             )
 
-
 st.markdown(f"### 1. {dia_atual} — Tabela BR e US na ordem exata colada")
 df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
 
@@ -858,8 +856,6 @@ if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
         st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
     else:
         st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
-st.markdown(f"### 2. {dia_atual} — Leitura por horário BR e US (cores base: {ativo_cor})")
-df_valid = filtrar_br_us(df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""])
 
 if df_valid.empty:
     st.info(f"Nenhum evento BR ou US salvo para {dia_atual}. Abra 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
