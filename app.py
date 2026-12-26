@@ -28,7 +28,7 @@ st.markdown(
     .stApp { background-color: #090C10; color: #E2E8F0; }
     label[data-testid="stWidgetLabel"] p { color: #E2E8F0 !important; font-weight: 600 !important; }
     div[role="radiogroup"] label p { color: #FFFFFF !important; font-weight: 700 !important; }
-      div[data-testid="stExpander"] summary,
+    div[data-testid="stExpander"] summary,
     div[data-testid="stExpander"] summary p,
     div[data-testid="stExpander"] summary span,
     div[data-testid="stExpander"] summary svg {
@@ -47,7 +47,6 @@ st.markdown(
         color: #0F172A !important;
         font-weight: 700 !important;
     }
-
     .stButton > button[kind="primary"],
     .stButton > button[kind="primary"] p {
         color: #FFFFFF !important;
@@ -410,15 +409,19 @@ def detectar_dia_cabecalho(linha):
         return MAPA_DIAS_TEXTO[primeiro_token]
     return None
 
+def _limpar_celula(txt):
+    s = str(txt or "").replace("\xa0", " ").strip()
+    return "" if s in ("-", "—", "–") else s
+
 def interpretar_texto_por_dia(texto_bruto, dia_padrao):
     padrao_hora = re.compile(r"^\d{2}:\d{2}$")
     linhas = [ln.rstrip("\r") for ln in str(texto_bruto or "").splitlines()]
-    linhas = [ln for ln in linhas if ln.strip() != ""]
+    linhas = [ln for ln in linhas if ln.replace("\xa0", " ").strip() != ""]
     por_dia = {}
     dia_corrente = dia_padrao
     i = 0
     while i < len(linhas):
-        ln_strip = linhas[i].strip()
+        ln_strip = linhas[i].replace("\xa0", " ").strip()
         dia_det = detectar_dia_cabecalho(ln_strip)
         if dia_det is not None:
             dia_corrente = dia_det
@@ -430,33 +433,41 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
         hora = ln_strip
         if i + 2 >= len(linhas):
             break
-        moeda = linhas[i + 1].strip().upper()
-        evento = re.sub(r"\s+", " ", linhas[i + 2].strip())
+        moeda = linhas[i + 1].replace("\xa0", " ").strip().upper()
+        evento = re.sub(r"\s+", " ", linhas[i + 2].replace("\xa0", " ").strip())
         i += 3
 
-        brutos_vals = []
+        linhas_vals = []
         while i < len(linhas):
-            prox = linhas[i].strip()
+            prox = linhas[i].replace("\xa0", " ").strip()
             if padrao_hora.match(prox) or detectar_dia_cabecalho(prox) is not None:
                 break
-            for p in linhas[i].split("\t"):
-                brutos_vals.append(p.strip())
+            linhas_vals.append(linhas[i])
             i += 1
 
         if moeda not in MOEDAS_PERMITIDAS:
             continue
 
-        while brutos_vals and brutos_vals[-1] == "":
-            brutos_vals.pop()
-
-        if len(brutos_vals) >= 3:
-            atual, proj, ant = brutos_vals[0], brutos_vals[1], brutos_vals[2]
-        elif len(brutos_vals) == 2:
-            atual, proj, ant = brutos_vals[0], "", brutos_vals[1]
-        elif len(brutos_vals) == 1:
-            atual, proj, ant = brutos_vals[0], "", ""
+        if len(linhas_vals) == 1 and "\t" in linhas_vals[0]:
+            cols = [_limpar_celula(p) for p in linhas_vals[0].split("\t")]
+            while len(cols) < 3:
+                cols.append("")
+            atual, proj, ant = cols[0], cols[1], cols[2]
         else:
-            atual, proj, ant = "", "", ""
+            brutos_vals = []
+            for lv in linhas_vals:
+                for p in lv.split("\t"):
+                    val = _limpar_celula(p)
+                    if val != "":
+                        brutos_vals.append(val)
+            if len(brutos_vals) >= 3:
+                atual, proj, ant = brutos_vals[0], brutos_vals[1], brutos_vals[2]
+            elif len(brutos_vals) == 2:
+                atual, proj, ant = "", brutos_vals[0], brutos_vals[1]
+            elif len(brutos_vals) == 1:
+                atual, proj, ant = "", "", brutos_vals[0]
+            else:
+                atual, proj, ant = "", "", ""
 
         por_dia.setdefault(dia_corrente, []).append({
             "Hora": hora,
@@ -846,7 +857,6 @@ with st.expander("📋 Gerar arquivo da semana / Importar documento semanal (.cs
                 sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
                 st.success(f"Dados antigos apagados e nova semana .csv carregada ({total_novo} linha(s)){sufixo_gh}")
                 st.rerun()
-
 with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próximo)", expanded=False):
     tipo_doc = st.radio("Documento para atualizar:", ["Ata do Copom", "Boletim Focus"], horizontal=True, key="tipo_doc_bc")
     arq_doc = st.file_uploader("Enviar arquivo (.pdf ou .txt):", type=["pdf", "txt"], key="up_doc_bc")
