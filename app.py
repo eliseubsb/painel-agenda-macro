@@ -292,12 +292,14 @@ def nota_janela_horario(hora_str):
         "Janela com ações à vista abertas (>= 10h00 BRT): leia o conjunto inteiro que saiu neste minuto "
         "(não um dado isolado) e aguarde o fechamento do primeiro candle de 5Min antes de clicar."
     )
-DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
+DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
 COLUNAS_AGENDA = ["Hora", "Moeda", "Evento", "Atual", "Projeção", "Anterior"]
 COLUNAS_SEMANA = ["Dia"] + COLUNAS_AGENDA
 ARQ_SEMANAL = Path("agenda_semanal.csv")
 
 MAPA_DIAS_TEXTO = {
+    "DOMINGO": "Domingo",
+    "DOM": "Domingo",
     "SEGUNDA": "Segunda",
     "SEGUNDA-FEIRA": "Segunda",
     "SEG": "Segunda",
@@ -507,10 +509,13 @@ st.caption("Checklist de correlação para validar se VALE3, PETR4, IFNC, DI1FUT
 
 if "agenda_semana" not in st.session_state:
     st.session_state["agenda_semana"] = carregar_semana_salva()
+for _d_init in DIAS_SEMANA:
+    if _d_init not in st.session_state["agenda_semana"]:
+        st.session_state["agenda_semana"][_d_init] = pd.DataFrame(columns=COLUNAS_AGENDA)
 if "dia_ativo" not in st.session_state:
     st.session_state["dia_ativo"] = "Segunda"
 
-cols_dias = st.columns(5)
+cols_dias = st.columns(len(DIAS_SEMANA))
 for idx_d, nome_dia in enumerate(DIAS_SEMANA):
     qtd_d = len(st.session_state["agenda_semana"][nome_dia])
     tipo_btn = "primary" if st.session_state["dia_ativo"] == nome_dia else "secondary"
@@ -531,7 +536,7 @@ fator_ativo = 1 if ativo_cor == "WIN" else -1
 
 with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
-        f"Cole eventos para {dia_atual} (pode incluir CN, EU, DE, UK e JP junto com BR e US) ou a semana inteira separando por Segunda a Sexta:",
+        f"Cole eventos para {dia_atual} (pode incluir CN, EU, DE, UK e JP junto com BR e US) ou a semana inteira separando por Domingo a Sexta:",
         height=200,
         key="caixa_cola_agenda",
     )
@@ -626,12 +631,20 @@ if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
 st.markdown(f"### 2. {dia_atual} — Correlação macro por horário e checklist de confirmação (cores base: {ativo_cor})")
 df_valid = df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""].copy()
 
-if df_valid.empty:
+if df_valid.empty and dia_atual != "Segunda":
     st.info(f"Nenhum evento salvo para {dia_atual}. Abra o bloco 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
 
 df_valid["_moeda_up"] = df_valid["Moeda"].astype(str).str.strip().str.upper()
 df_ext = df_valid[df_valid["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
 df_valid = df_valid[~df_valid["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
+
+if dia_atual == "Segunda":
+    df_dom = st.session_state["agenda_semana"].get("Domingo", pd.DataFrame(columns=COLUNAS_AGENDA)).copy()
+    df_dom = df_dom[df_dom["Evento"].astype(str).str.strip() != ""].copy()
+    if not df_dom.empty:
+        df_dom["_moeda_up"] = df_dom["Moeda"].astype(str).str.strip().str.upper()
+        df_dom["Hora"] = "Dom " + df_dom["Hora"].astype(str).str.strip()
+        df_ext = pd.concat([df_dom, df_ext], ignore_index=True)
 
 if not df_ext.empty:
     ext_alta = 0
@@ -677,7 +690,7 @@ if not df_ext.empty:
     itens_html = "<br>".join(linhas_ext)
     st.markdown(
         f'<div class="card-bloco" style="border-left: 5px solid {cor_ext};">'
-        f'<div class="titulo-hora" style="color: {cor_ext};">🌍 Antes de BR e US (China, Euro, Reino Unido e Japão) — {resumo_ext}</div>'
+        f'<div class="titulo-hora" style="color: {cor_ext};">🌍 Antes de BR e US (Domingo, China, Euro, Reino Unido e Japão) — {resumo_ext}</div>'
         f'<div class="linha-card">{itens_html}</div>'
         f'<div class="linha-card"><b>Regra de correlação:</b> só opere na direção externa se VALE3, IFNC e DXY confirmarem '
         f'após 10h00 BRT; se divergirem (Plot5/Plot6), descarte a entrada a favor da notícia.</div>'
