@@ -992,7 +992,6 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             v_ref = v_an
             ref_s = ant_s
             tag_ref = " ant."
-
         if v_at is None or v_ref is None:
             aguardando_qtd += 1
             cls_item = "rot-amarelo"
@@ -1044,12 +1043,10 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
                 badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro{tag_peso}</span>'
-            legenda_item = f"Leitura imediata: {regra['abaixo']}."
+legenda_item = f"Leitura imediata: {regra['abaixo']}."
+itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
 
-        itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
-
-
-### Parte 10 de 10 (`app.py` — `painel-agenda-macro`)
+### Parte 11 de 11 (`app.py` — `painel-agenda-macro`)
 ```python
     saldo_peso = abs(peso_alta_ref - peso_baixa_ref)
     maior_peso = max(peso_alta_ref, peso_baixa_ref)
