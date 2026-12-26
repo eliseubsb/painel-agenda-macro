@@ -91,7 +91,7 @@ st.markdown(
 """,
     unsafe_allow_html=True,
 )
-MOEDAS_EXTERNAS = {"CN", "JP", "EU", "DE"}
+MOEDAS_EXTERNAS = {"CN", "JP", "EU", "DE", "UK"}
 
 # sinal_acima (base WIN): -1 = pressiona WIN para baixo / apoia WDO para cima (hawkish)
 #                         +1 = apoia WIN para cima / cede WDO para baixo (dovish)
@@ -174,7 +174,6 @@ REGRA_PADRAO = (
     "VALE3 + IFNC caindo e WDO subindo",
     "Sem confirmação conjunta de IFNC e DI1FUT, trate apenas como ruído.",
 )
-
 def classificar_evento_b3(nome_evento, moeda=""):
     up = str(nome_evento).upper()
     m_up = str(moeda).strip().upper()
@@ -213,6 +212,18 @@ def classificar_evento_b3(nome_evento, moeda=""):
             "conf_alta_win": "DXY cedendo + VALE3 e IFNC subindo (busca compra no WIN / venda no WDO)",
             "conf_baixa_win": "DXY subindo + WDO rompendo máxima (busca compra no WDO / venda no WIN)",
             "descarte": "Se o DXY andar ao contrário do dado europeu, descarte o viés externo.",
+        }
+
+    if m_up == "UK":
+        return {
+            "tipo": "reino_unido",
+            "sinal_acima": +1,
+            "resumo": "Reino Unido (libra pesa 11,9% no DXY e contagia juros globais na abertura de Londres).",
+            "acima": "WIN: apoio moderado de ALTA (DXY cede) | WDO: alívio de BAIXA",
+            "abaixo": "WIN: pressão moderada de BAIXA (DXY sobe) | WDO: apoio de ALTA",
+            "conf_alta_win": "DXY cedendo + IFNC e VALE3 firmes (busca compra no WIN / venda no WDO)",
+            "conf_baixa_win": "DXY e DI1FUT subindo + WDO firme (busca compra no WDO / venda no WIN)",
+            "descarte": "Se DXY e DI1FUT não acompanharem às 09h00 BRT, descarte o viés de Londres.",
         }
 
     for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo, c_alta, c_baixa, desc in REGRAS_B3:
@@ -305,6 +316,13 @@ MAPA_DIAS_TEXTO = {
     "SEXTA-FEIRA": "Sexta",
     "SEX": "Sexta",
 }
+
+MODELO_EXTERNOS_MACRO = [
+    {"Hora": "05:00", "Moeda": "EU", "Evento": "IPC / PMI Zona do Euro (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Hora": "04:00", "Moeda": "UK", "Evento": "IPC / PIB Reino Unido (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Hora": "20:30", "Moeda": "JP", "Evento": "IPC Tóquio / Decisão BoJ (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
+    {"Hora": "22:30", "Moeda": "CN", "Evento": "PMI / Lucro Industrial China (Macro)", "Atual": "", "Projeção": "", "Anterior": ""},
+]
 
 AGENDA_INICIAL = [
     {"Hora": "09:00", "Moeda": "BR", "Evento": "IPCA-15 (Mensal) (Dez)", "Atual": "0,67%", "Projeção": "", "Anterior": "0,22%"},
@@ -513,7 +531,7 @@ fator_ativo = 1 if ativo_cor == "WIN" else -1
 
 with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
-        f"Cole eventos para {dia_atual} (pode incluir CN, JP, EU, DE junto com BR e US) ou a semana inteira separando por Segunda a Sexta:",
+        f"Cole eventos para {dia_atual} (pode incluir CN, EU, DE, UK e JP junto com BR e US) ou a semana inteira separando por Segunda a Sexta:",
         height=200,
         key="caixa_cola_agenda",
     )
@@ -572,6 +590,18 @@ with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)"
             st.rerun()
 
 st.markdown(f"### 1. {dia_atual} — Tabela na ordem exata colada (edite `Atual` e `Projeção` direto na célula)")
+if st.button(f"➕ Adicionar linhas CN, EU, UK e JP em {dia_atual}"):
+    df_atual_dia = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("")
+    moedas_presentes = set(df_atual_dia["Moeda"].astype(str).str.strip().str.upper().tolist())
+    faltantes = [m for m in MODELO_EXTERNOS_MACRO if m["Moeda"] not in moedas_presentes]
+    if faltantes:
+        df_comb = pd.concat([df_atual_dia, pd.DataFrame(faltantes, columns=COLUNAS_AGENDA)], ignore_index=True)
+        st.session_state["agenda_semana"][dia_atual] = df_comb
+        salvar_semana_disco(st.session_state["agenda_semana"])
+        st.rerun()
+    else:
+        st.info(f"{dia_atual} já possui linhas de CN, EU, UK e JP na tabela.")
+
 df_edit = st.data_editor(
     st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA],
     use_container_width=True,
@@ -647,7 +677,7 @@ if not df_ext.empty:
     itens_html = "<br>".join(linhas_ext)
     st.markdown(
         f'<div class="card-bloco" style="border-left: 5px solid {cor_ext};">'
-        f'<div class="titulo-hora" style="color: {cor_ext};">🌍 Antes de BR e US (China, Japão e Europa) — {resumo_ext}</div>'
+        f'<div class="titulo-hora" style="color: {cor_ext};">🌍 Antes de BR e US (China, Euro, Reino Unido e Japão) — {resumo_ext}</div>'
         f'<div class="linha-card">{itens_html}</div>'
         f'<div class="linha-card"><b>Regra de correlação:</b> só opere na direção externa se VALE3, IFNC e DXY confirmarem '
         f'após 10h00 BRT; se divergirem (Plot5/Plot6), descarte a entrada a favor da notícia.</div>'
