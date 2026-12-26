@@ -1,9 +1,15 @@
 import base64
+import json
 import re
 from pathlib import Path
 import pandas as pd
 import requests
 import streamlit as st
+
+try:
+    from pypdf import PdfReader
+except Exception:
+    PdfReader = None
 
 st.set_page_config(
     page_title="Agenda Econômica B3 • BR e US (Ordem Original)",
@@ -247,6 +253,19 @@ DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
 COLUNAS_AGENDA = ["Hora", "Moeda", "Evento", "Atual", "Projeção", "Anterior"]
 COLUNAS_SEMANA = ["Dia"] + COLUNAS_AGENDA
 ARQ_SEMANAL = Path("agenda_semanal.csv")
+ARQ_RESUMO_BC = "resumo_bc.json"
+
+TERMOS_HAWKISH = (
+    "desancorad", "piora", "acima da meta", "serviços subjacentes",
+    "pressão inflacionária", "mercado de trabalho apertado", "risco fiscal",
+    "cautela adicional", "aperto", "elevação", "mais contracionista",
+)
+
+TERMOS_DOVISH = (
+    "ancorad", "melhora", "desinflação", "arrefecimento",
+    "convergência", "moderação", "flexibilização", "corte",
+    "alívio", "menos contracionista", "queda das expectativas",
+)
 
 MAPA_DIAS_TEXTO = {
     "DOMINGO": "Domingo",
@@ -373,22 +392,21 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
         d: pd.DataFrame(lst, columns=COLUNAS_AGENDA)
         for d, lst in por_dia.items()
     }
-
 def _cfg_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
     branch = st.secrets.get("GITHUB_BRANCH", "main").strip()
     return token, repo, branch
 
-def _url_api_github(repo):
+def _url_api_arquivo_gh(nome_arquivo, repo):
     host_api = ".".join(["api", "github", "com"])
-    return f"https://{host_api}/repos/{repo}/contents/{ARQ_SEMANAL.name}"
+    return f"https://{host_api}/repos/{repo}/contents/{nome_arquivo}"
 
-def _ler_csv_github():
+def _ler_arquivo_github(nome_arquivo):
     token, repo, branch = _cfg_github()
     if not token or not repo:
         return None
-    url = f"{_url_api_github(repo)}?ref={branch}"
+    url = f"{_url_api_arquivo_gh(nome_arquivo, repo)}?ref={branch}"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     try:
         r = requests.get(url, headers=headers, timeout=10)
@@ -399,11 +417,11 @@ def _ler_csv_github():
         pass
     return None
 
-def _gravar_csv_github(texto_csv):
+def _gravar_arquivo_github(nome_arquivo, texto_conteudo, msg_commit):
     token, repo, branch = _cfg_github()
     if not token or not repo:
         return False
-    url = _url_api_github(repo)
+    url = _url_api_arquivo_gh(nome_arquivo, repo)
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     sha_atual = None
     try:
@@ -411,8 +429,8 @@ def _gravar_csv_github(texto_csv):
         if r_get.status_code == 200:
             sha_atual = r_get.json().get("sha")
         payload = {
-            "message": "Atualiza agenda_semanal.csv pelo painel",
-            "content": base64.b64encode(texto_csv.encode("utf-8")).decode("ascii"),
+            "message": msg_commit,
+            "content": base64.b64encode(texto_conteudo.encode("utf-8")).decode("ascii"),
             "branch": branch,
         }
         if sha_atual:
@@ -424,7 +442,7 @@ def _gravar_csv_github(texto_csv):
 
 def carregar_semana_salva():
     mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
-    texto_remoto = _ler_csv_github()
+    texto_remoto = _ler_arquivo_github(ARQ_SEMANAL.name)
     if texto_remoto:
         ARQ_SEMANAL.write_text(texto_remoto, encoding="utf-8")
     if ARQ_SEMANAL.exists():
@@ -457,7 +475,60 @@ def salvar_semana_disco(mapa_dias):
     df_all = exportar_dataframe_semanal(mapa_dias)
     texto_csv = df_all.to_csv(index=False)
     ARQ_SEMANAL.write_text(texto_csv, encoding="utf-8")
-    return _gravar_csv_github(texto_csv)
+    return _gravar_arquivo_github(ARQ_SEMANAL.name, texto_csv, "Atualiza agenda_semanal.csv pelo painel")
+
+def carregar_resumos_bc():
+    padrao = {"ata": None, "focus": None}
+    texto_remoto = _ler_arquivo_github(ARQ_RESUMO_BC)
+    if texto_remoto:
+        Path(ARQ_RESUMO_BC).write_text(texto_remoto, encoding="utf-8")
+    p_local = Path(ARQ_RESUMO_BC)
+    if p_local.exists():
+        try:
+            dados = json.loads(p_local.read_text(encoding="utf-8"))
+            return {"ata": dados.get("ata"), "focus": dados.get("focus")}
+        except Exception:
+            pass
+    return padrao
+
+def salvar_resumos_bc(dados_bc):
+    texto_json = json.dumps(dados_bc, ensure_ascii=False, indent=2)
+    Path(ARQ_RESUMO_BC).write_text(texto_json, encoding="utf-8")
+    return _gravar_arquivo_github(ARQ_RESUMO_BC, texto_json, "Atualiza resumo_bc.json pelo painel")
+
+def extrair_texto_documento(arquivo, texto_colado):
+    partes = []
+    if arquivo is not None:
+        if arquivo.name.upper().endswith(".PDF") and PdfReader is not None:
+            leitor = PdfReader(arquivo)
+            for pagina in leitor.pages:
+                partes.append(pagina.extract_text() or "")
+        else:
+            partes.append(arquivo.read().decode("utf-8", errors="ignore"))
+    if texto_colado.strip():
+        partes.append(texto_colado.strip())
+    return "\n".join(partes)
+
+def resumir_ata_copom(texto):
+    low = texto.lower()
+    pts_hawk = sum(low.count(t) for t in TERMOS_HAWKISH)
+    pts_dove = sum(low.count(t) for t in TERMOS_DOVISH)
+    frases = [
+        re.sub(r"\s+", " ", f).strip()
+        for f in re.split(r"(?<=[.!?])\s+|\n+", texto)
+        if 45 <= len(f.strip()) <= 320
+    ]
+    chaves_frase = ("selic", "meta", "expectativa", "fiscal", "serviço", "próxima reunião", "cautela")
+    destaques = [f for f in frases if any(k in f.lower() for k in chaves_frase)][:5]
+    return pts_hawk, pts_dove, destaques
+
+def resumir_boletim_focus(texto):
+    achados = []
+    for ind in ("IPCA", "Selic", "PIB", "Câmbio"):
+        m = re.search(rf"{ind}[^\n]{{0,90}}", texto, flags=re.IGNORECASE)
+        if m:
+            achados.append(re.sub(r"\s+", " ", m.group(0)).strip())
+    return achados
 st.title("📅 Agenda Econômica B3 • Somente BR e US (Ordem Exata Colada)")
 st.caption("Leitura exclusiva de Brasil (BR) e Estados Unidos (US), mantendo a sequência exata em que você colou.")
 
@@ -469,6 +540,8 @@ for _d_init in DIAS_SEMANA:
     )
 if "dia_ativo" not in st.session_state:
     st.session_state["dia_ativo"] = "Segunda"
+if "resumos_bc" not in st.session_state:
+    st.session_state["resumos_bc"] = carregar_resumos_bc()
 
 cols_dias = st.columns(len(DIAS_SEMANA))
 for idx_d, nome_dia in enumerate(DIAS_SEMANA):
@@ -548,6 +621,66 @@ with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)"
             sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
             st.success(f"Semana restaurada (somente BR e US){sufixo_gh}")
             st.rerun()
+with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próximo)", expanded=False):
+    tipo_doc = st.radio("Documento para atualizar:", ["Ata do Copom", "Boletim Focus"], horizontal=True, key="tipo_doc_bc")
+    arq_doc = st.file_uploader("Enviar arquivo (.pdf ou .txt):", type=["pdf", "txt"], key="up_doc_bc")
+    txt_doc = st.text_area("Ou cole trechos do documento:", height=130, key="txt_doc_bc")
+
+    if st.button("Gerar e salvar resumo no GitHub", key="btn_resumo_bc"):
+        conteudo = extrair_texto_documento(arq_doc, txt_doc)
+        if not conteudo.strip():
+            st.warning("Envie um arquivo (.pdf/.txt) ou cole um trecho antes de salvar.")
+        elif tipo_doc == "Ata do Copom":
+            hawk, dove, destaques = resumir_ata_copom(conteudo)
+            st.session_state["resumos_bc"]["ata"] = {
+                "hawk": hawk,
+                "dove": dove,
+                "destaques": destaques,
+            }
+            ok_bc = salvar_resumos_bc(st.session_state["resumos_bc"])
+            st.success("Resumo da Ata do Copom salvo no GitHub." if ok_bc else "Resumo da Ata salvo localmente.")
+        else:
+            linhas_focus = resumir_boletim_focus(conteudo)
+            st.session_state["resumos_bc"]["focus"] = {"linhas": linhas_focus}
+            ok_bc = salvar_resumos_bc(st.session_state["resumos_bc"])
+            st.success("Resumo do Boletim Focus salvo no GitHub." if ok_bc else "Resumo do Focus salvo localmente.")
+
+    ata_salva = st.session_state["resumos_bc"].get("ata")
+    if ata_salva:
+        hawk = int(ata_salva.get("hawk", 0))
+        dove = int(ata_salva.get("dove", 0))
+        destaques = ata_salva.get("destaques", [])
+        if hawk > dove:
+            cor_bc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
+            veredito_bc = f"TOM MAIS DURO / HAWKISH (duro: {hawk} × brando: {dove}) — pressão no WIN / suporte no WDO"
+        elif dove > hawk:
+            cor_bc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
+            veredito_bc = f"TOM MAIS BRANDO / DOVISH (brando: {dove} × duro: {hawk}) — alívio no WIN / pressão no WDO"
+        else:
+            cor_bc = "#FFD600"
+            veredito_bc = f"TOM EQUILIBRADO (duro: {hawk} × brando: {dove}) — validar no DI1FUT às 09h00"
+        lista_html = "<br>".join(f"• {d}" for d in destaques) or "• Nenhuma frase-chave encontrada no trecho."
+        st.markdown(
+            f'<div class="card-bloco" style="border-left: 5px solid {cor_bc};">'
+            f'<div class="titulo-hora" style="color: {cor_bc};">Ata do Copom (vigente) — {veredito_bc}</div>'
+            f'<div class="linha-card">{lista_html}</div>'
+            f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+    focus_salvo = st.session_state["resumos_bc"].get("focus")
+    if focus_salvo:
+        linhas_f = focus_salvo.get("linhas", [])
+        corpo = "<br>".join(f"• {ln}" for ln in linhas_f) or "• Linhas de IPCA/Selic/PIB/Câmbio não localizadas neste formato."
+        st.markdown(
+            f'<div class="card-bloco" style="border-left: 5px solid #FFD600;">'
+            f'<div class="titulo-hora" style="color: #FFD600;">Boletim Focus (vigente) — IPCA, Selic, PIB e Câmbio</div>'
+            f'<div class="linha-card">{corpo}</div>'
+            f'<div class="linha-card"><b>Regra rápida:</b> alta em IPCA/Selic favorece WDO e pesa no WIN; queda favorece WIN e alivia WDO.</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
 st.markdown(f"### 1. {dia_atual} — Tabela BR e US na ordem exata colada")
 df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
@@ -662,7 +795,6 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
         itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
-
     if aguardando_qtd == len(itens_render):
         cor_borda = "#FFD600"
         cls_bloco = "rot-amarelo"
@@ -753,5 +885,6 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 f'<div class="linha-card"><span class="{cls_item}">Confirmação de correlação (a favor):</span> {texto_conf}</div>'
                 f'<div class="linha-card"><span class="rot-vermelho">Descartar se:</span> {regra["descarte"]}</div>'
                 f'<div class="linha-card"><span class="rot-acima">Acima:</span> {regra["acima"]} &nbsp;|&nbsp; <span class="rot-vermelho">Abaixo:</span> {regra["abaixo"]}</div>'
-                f'',unsafe_allow_html=True,
-)
+                f'</div>',
+                unsafe_allow_html=True,
+            )
