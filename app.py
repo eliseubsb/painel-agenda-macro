@@ -28,10 +28,35 @@ st.markdown(
     .stApp { background-color: #090C10; color: #E2E8F0; }
     label[data-testid="stWidgetLabel"] p { color: #E2E8F0 !important; font-weight: 600 !important; }
     div[role="radiogroup"] label p { color: #FFFFFF !important; font-weight: 700 !important; }
-    div[data-testid="stExpander"] summary p {
-        color: #F8FAFC !important;
+    div[data-testid="stExpander"] summary,
+    div[data-testid="stExpander"] summary p,
+    div[data-testid="stExpander"] summary span,
+    div[data-testid="stExpander"] summary svg {
+        color: #0F172A !important;
+        fill: #0F172A !important;
         font-size: 0.95rem !important;
         font-weight: 700 !important;
+    }
+    .stButton > button[kind="secondary"],
+    .stButton > button[kind="secondary"] p,
+    .stDownloadButton > button,
+    .stDownloadButton > button p {
+        color: #0F172A !important;
+        font-weight: 700 !important;
+    }
+    .stButton > button[kind="primary"],
+    .stButton > button[kind="primary"] p {
+        color: #FFFFFF !important;
+        font-weight: 800 !important;
+    }
+    textarea,
+    input,
+    div[data-baseweb="textarea"] textarea,
+    div[data-baseweb="input"] input {
+        color: #0F172A !important;
+        -webkit-text-fill-color: #0F172A !important;
+        caret-color: #0F172A !important;
+        font-weight: 600 !important;
     }
     .card-bloco {
         background-color: #11161D;
@@ -281,7 +306,7 @@ def nota_janela_horario(hora_str):
         "Janela com ações à vista abertas (>= 10h00 BRT): leia o conjunto inteiro que saiu neste minuto "
         "(não um dado isolado) e aguarde o fechamento do primeiro candle de 5Min antes de clicar."
     )
-DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
+DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
 COLUNAS_AGENDA = ["Hora", "Moeda", "Evento", "Atual", "Projeção", "Anterior"]
 COLUNAS_SEMANA = ["Dia"] + COLUNAS_AGENDA
 ARQ_SEMANAL = Path("agenda_semanal.csv")
@@ -295,8 +320,8 @@ def dia_padrao_brt():
         2: "Quarta",
         3: "Quinta",
         4: "Sexta",
-        5: "Domingo",
-        6: "Domingo",
+        5: "Segunda",
+        6: "Segunda",
     }
     return mapa_wd.get(wd, "Segunda")
 
@@ -317,8 +342,8 @@ TERMOS_DOVISH = (
 )
 
 MAPA_DIAS_TEXTO = {
-    "DOMINGO": "Domingo",
-    "DOM": "Domingo",
+    "DOMINGO": "Segunda",
+    "DOM": "Segunda",
     "SEGUNDA": "Segunda",
     "SEGUNDA-FEIRA": "Segunda",
     "SEG": "Segunda",
@@ -372,11 +397,12 @@ def filtrar_br_us(df):
     return tmp[tmp["Moeda"].isin(MOEDAS_PERMITIDAS)].reset_index(drop=True)
 
 def detectar_dia_cabecalho(linha):
-    limpa = re.sub(r"[^A-ZÇÃÉÍÓÚ\- ]", "", str(linha or "").upper()).strip()
+    limpa = re.sub(r"[^A-ZÇÃÉÍÓÚ\- ]", " ", str(linha or "").upper())
+    limpa = re.sub(r"\s+", " ", limpa).strip()
     if limpa in MAPA_DIAS_TEXTO:
         return MAPA_DIAS_TEXTO[limpa]
     primeiro_token = limpa.split(" ")[0] if limpa else ""
-    if primeiro_token in MAPA_DIAS_TEXTO and ("," in str(linha) or "FEIRA" in limpa):
+    if primeiro_token in MAPA_DIAS_TEXTO:
         return MAPA_DIAS_TEXTO[primeiro_token]
     return None
 
@@ -716,7 +742,7 @@ for _d_init in DIAS_SEMANA:
     st.session_state["agenda_semana"][_d_init] = filtrar_br_us(
         st.session_state["agenda_semana"].get(_d_init, pd.DataFrame(columns=COLUNAS_AGENDA))
     )
-if "dia_ativo" not in st.session_state:
+if "dia_ativo" not in st.session_state or st.session_state["dia_ativo"] not in DIAS_SEMANA:
     st.session_state["dia_ativo"] = dia_padrao_brt()
 if "resumos_bc" not in st.session_state:
     st.session_state["resumos_bc"] = carregar_resumos_bc()
@@ -751,7 +777,7 @@ fator_ativo = 1 if ativo_cor == "WIN" else -1
 
 with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
-        f"Cole eventos para {dia_atual} ou a semana inteira (outros países além de BR e US são ignorados automaticamente):",
+        f"Cole eventos para {dia_atual} ou a semana inteira (Segunda a Sexta; outros países além de BR e US são ignorados):",
         height=200,
         key="caixa_cola_agenda",
     )
