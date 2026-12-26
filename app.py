@@ -6,7 +6,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(
-    page_title="Agenda Econômica B3 • Semanal Manual (Ordem Original)",
+    page_title="Agenda Econômica B3 • Correlação Macro (Ordem Original)",
     page_icon="📅",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -91,6 +91,8 @@ st.markdown(
 """,
     unsafe_allow_html=True,
 )
+MOEDAS_EXTERNAS = {"CN", "JP", "EU", "DE"}
+
 # sinal_acima (base WIN): -1 = pressiona WIN para baixo / apoia WDO para cima (hawkish)
 #                         +1 = apoia WIN para cima / cede WDO para baixo (dovish)
 REGRAS_B3 = [
@@ -101,6 +103,9 @@ REGRAS_B3 = [
         "Risco fiscal: acima da projeção aumenta o prêmio exigido na curva de juros (DI1), pressionando WIN e apoiando WDO.",
         "WIN: pressão de BAIXA | WDO: apoio de ALTA (prêmio fiscal sobe)",
         "WIN: apoio de ALTA | WDO: alívio de BAIXA (alívio fiscal)",
+        "DI1FUT cedendo + IFNC subindo (acompanha visão macro de compra no WIN / venda no WDO)",
+        "DI1FUT subindo + IFNC caindo (acompanha visão macro de venda no WIN / compra no WDO)",
+        "Se DI1FUT fizer o oposto do dado fiscal, descarte a entrada a favor da notícia.",
     ),
     (
         ("CAGED",),
@@ -109,14 +114,20 @@ REGRAS_B3 = [
         "Emprego formal no Brasil: criação acima da projeção aponta atividade aquecida, mantendo DI1 e WDO firmes.",
         "WIN: limitado por DI1 firme | WDO: apoio de ALTA",
         "WIN: apoio de ALTA (alívio no DI1) | WDO: viés de BAIXA",
+        "DI1FUT cedendo + IFNC acompanhando (compra no WIN / venda no WDO)",
+        "DI1FUT firme + WDO rompendo máxima (compra no WDO / venda no WIN)",
+        "Se DI1FUT e IFNC não acompanharem a direção do dado, não force operação a favor dele.",
     ),
     (
         ("IPCA", "PCE", "CPI", "PPI", "IGP", "IPC-", "INFLA", "PRICE", "PREÇOS", "PRECOS", "TIPS"),
         "inflacao",
         -1,
-        "Pressão de preços/juros reais: acima da projeção tende a puxar juros (DI1 / Treasuries) para cima, pressionando WIN e apoiando WDO.",
+        "Pressão de preços/juros reais: acima da projeção tende a puxar juros (DI1 / Treasuries) para cima.",
         "WIN: pressão de BAIXA | WDO: apoio de ALTA (juros sobem)",
         "WIN: apoio de ALTA | WDO: alívio de BAIXA (juros cedem)",
+        "DI1FUT e DXY cedendo + IFNC subindo (compra no WIN / venda no WDO)",
+        "DI1FUT e DXY subindo + IFNC caindo (venda no WIN / compra no WDO)",
+        "Se inflação vier alta mas DI1FUT/DXY recuarem e IFNC segurar fundo (Plot5), o mercado absorveu o dado.",
     ),
     (
         ("SEGURO-DESEMPREGO", "JOBLESS", "CLAIMS", "UNEMPLOYMENT", "DESEMPREGO"),
@@ -125,6 +136,20 @@ REGRAS_B3 = [
         "Lógica invertida: número maior indica emprego esfriando (alívio de juros); número menor indica emprego apertado.",
         "WIN: apoio de ALTA | WDO: alívio de BAIXA (emprego esfriando)",
         "WIN: pressão de BAIXA | WDO: apoio de ALTA (emprego apertado)",
+        "DI1FUT e DXY cedendo + IFNC subindo (compra no WIN / venda no WDO)",
+        "DI1FUT e DXY firmes + IFNC caindo (venda no WIN / compra no WDO)",
+        "Se DXY e DI1FUT contradisserem o número de pedidos, descarte a entrada na direção do dado.",
+    ),
+    (
+        ("PETRÓLEO", "PETROLEO", "CUSHING", "BAKER HUGHES", "GASOLINA", "DESTILADOS", "GÁS NATURAL"),
+        "energia",
+        +1,
+        "Energia/commodities: estoques menores ou queda de oferta tendem a sustentar petróleo e PETR4 (peso forte no WIN).",
+        "WIN: apoio se PETR4 ceder menos / pressão se petróleo cair | WDO: neutro a firme",
+        "WIN: apoio de ALTA se PETR4 subir junto | WDO: alívio de BAIXA",
+        "PETR4 subindo + IFNC sustentando (compra no WIN / venda no WDO)",
+        "PETR4 caindo + WDO firme (venda no WIN / compra no WDO)",
+        "Se PETR4 andar contra o dado de estoque após 5Min, ignore o viés do relatório.",
     ),
     (
         ("PIB", "GDP", "BENS DUR", "DURAV", "DURABLE", "GASTOS", "CONSUMO", "RENDA", "LICEN", "CASAS", "RETAIL", "VAREJO", "PAYROLL", "NFP", "PMI", "ISM", "IBC-BR", "SERVIÇOS", "INDUSTRIAL"),
@@ -133,20 +158,64 @@ REGRAS_B3 = [
         "Força de atividade e consumo: número forte sustenta juros/dólar firme; número fraco traz alívio de juros, salvo medo de recessão.",
         "WIN: limitado por juros/dólar firme | WDO: apoio de ALTA",
         "WIN: apoio de ALTA se não indicar recessão | WDO: viés de BAIXA",
+        "DI1FUT cedendo + IFNC e VALE3 subindo (compra no WIN / venda no WDO)",
+        "DXY e DI1FUT subindo + IFNC caindo (venda no WIN / compra no WDO)",
+        "Se IFNC e VALE3 divergirem da direção macro do dado, descarte entrada a favor da notícia.",
     ),
 ]
 
 REGRA_PADRAO = (
     "atividade",
     0,
-    "Dado secundário: confirme o efeito real olhando DI1FUT e IFNC após o primeiro candle de 5Min.",
+    "Dado secundário: confirme a correlação olhando VALE3, PETR4, IFNC e DI1FUT após fechar 5Min.",
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
     "WIN/WDO: impacto moderado — validar no fechamento de 5Min",
+    "VALE3 + IFNC subindo e WDO cedendo",
+    "VALE3 + IFNC caindo e WDO subindo",
+    "Sem confirmação conjunta de IFNC e DI1FUT, trate apenas como ruído.",
 )
 
-def classificar_evento_b3(nome_evento):
+def classificar_evento_b3(nome_evento, moeda=""):
     up = str(nome_evento).upper()
-    for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo in REGRAS_B3:
+    m_up = str(moeda).strip().upper()
+
+    if m_up == "CN":
+        return {
+            "tipo": "china",
+            "sinal_acima": +1,
+            "resumo": "China (minério e commodities): dado forte ou estímulo puxa VALE3 e siderúrgicas (peso forte no WIN).",
+            "acima": "WIN: apoio de ALTA (minério/VALE3) | WDO: alívio de BAIXA",
+            "abaixo": "WIN: pressão de BAIXA (minério/VALE3) | WDO: apoio de ALTA",
+            "conf_alta_win": "VALE3 e IFNC acima da abertura/máxima após 10h00 BRT (busca compra no WIN / venda no WDO)",
+            "conf_baixa_win": "VALE3 caindo após 10h00 BRT + WDO acima da abertura (busca venda no WIN / compra no WDO)",
+            "descarte": "Se o dado da China veio forte mas VALE3 cair às 10h00 BRT, descarte a compra no WIN a favor do dado.",
+        }
+
+    if m_up == "JP":
+        return {
+            "tipo": "japao",
+            "sinal_acima": -1,
+            "resumo": "Japão (carry trade e juros globais): aperto ou inflação alta em Tóquio pressiona risco e Treasuries.",
+            "acima": "WIN: pressão de BAIXA (desmonte de risco) | WDO: apoio de ALTA",
+            "abaixo": "WIN: apoio de ALTA (alívio de risco) | WDO: alívio de BAIXA",
+            "conf_alta_win": "DXY cedendo + IFNC e VALE3 subindo (busca compra no WIN / venda no WDO)",
+            "conf_baixa_win": "DXY e DI1FUT subindo + IFNC caindo (busca venda no WIN / compra no WDO)",
+            "descarte": "Se DXY e DI1FUT não acompanharem na abertura das 09h00 BRT, o choque asiático já foi absorvido.",
+        }
+
+    if m_up in ("EU", "DE"):
+        return {
+            "tipo": "europa",
+            "sinal_acima": +1,
+            "resumo": "Europa (peso de 57,6% do euro no DXY): dado forte fortalece o euro e tende a ceder o DXY.",
+            "acima": "WIN: apoio moderado de ALTA (DXY cede) | WDO: alívio de BAIXA",
+            "abaixo": "WIN: pressão moderada de BAIXA (DXY sobe) | WDO: apoio de ALTA",
+            "conf_alta_win": "DXY cedendo + VALE3 e IFNC subindo (busca compra no WIN / venda no WDO)",
+            "conf_baixa_win": "DXY subindo + WDO rompendo máxima (busca compra no WDO / venda no WIN)",
+            "descarte": "Se o DXY andar ao contrário do dado europeu, descarte o viés externo.",
+        }
+
+    for chaves, tipo, sinal_acima, resumo, txt_acima, txt_abaixo, c_alta, c_baixa, desc in REGRAS_B3:
         if any(k in up for k in chaves):
             return {
                 "tipo": tipo,
@@ -154,6 +223,9 @@ def classificar_evento_b3(nome_evento):
                 "resumo": resumo,
                 "acima": txt_acima,
                 "abaixo": txt_abaixo,
+                "conf_alta_win": c_alta,
+                "conf_baixa_win": c_baixa,
+                "descarte": desc,
             }
     return {
         "tipo": REGRA_PADRAO[0],
@@ -161,6 +233,9 @@ def classificar_evento_b3(nome_evento):
         "resumo": REGRA_PADRAO[2],
         "acima": REGRA_PADRAO[3],
         "abaixo": REGRA_PADRAO[4],
+        "conf_alta_win": REGRA_PADRAO[5],
+        "conf_baixa_win": REGRA_PADRAO[6],
+        "descarte": REGRA_PADRAO[7],
     }
 
 def converter_numero(texto):
@@ -409,8 +484,8 @@ def salvar_semana_disco(mapa_dias):
     texto_csv = df_all.to_csv(index=False)
     ARQ_SEMANAL.write_text(texto_csv, encoding="utf-8")
     return _gravar_csv_github(texto_csv)
-st.title("📅 Agenda Econômica B3 • Semanal Manual (Ordem Exata Colada)")
-st.caption("Selecione o dia nos botões abaixo: os dados salvos em cada dia ficam preservados no GitHub e mantêm exatamente a ordem colada.")
+st.title("📅 Agenda Econômica B3 • Correlação Macro (Ordem Exata Colada)")
+st.caption("Checklist de correlação para validar se VALE3, PETR4, IFNC, DI1FUT e DXY acompanham a visão macro do dado.")
 
 if "agenda_semana" not in st.session_state:
     st.session_state["agenda_semana"] = carregar_semana_salva()
@@ -438,7 +513,7 @@ fator_ativo = 1 if ativo_cor == "WIN" else -1
 
 with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)", expanded=False):
     texto_colado = st.text_area(
-        f"Cole eventos para {dia_atual} ou a semana inteira separando por linhas com Segunda, Terça, Quarta, Quinta e Sexta:",
+        f"Cole eventos para {dia_atual} (pode incluir CN, JP, EU, DE junto com BR e US) ou a semana inteira separando por Segunda a Sexta:",
         height=200,
         key="caixa_cola_agenda",
     )
@@ -518,11 +593,67 @@ if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
         st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
     else:
         st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
-st.markdown(f"### 2. {dia_atual} — Leitura automática por horário e legenda de cada dado (cores base: {ativo_cor})")
+st.markdown(f"### 2. {dia_atual} — Correlação macro por horário e checklist de confirmação (cores base: {ativo_cor})")
 df_valid = df_edit_limpo[df_edit_limpo["Evento"].astype(str).str.strip() != ""].copy()
 
 if df_valid.empty:
     st.info(f"Nenhum evento salvo para {dia_atual}. Abra o bloco 'Colar agenda / Importar documento semanal' acima ou adicione linhas na tabela.")
+
+df_valid["_moeda_up"] = df_valid["Moeda"].astype(str).str.strip().str.upper()
+df_ext = df_valid[df_valid["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
+df_valid = df_valid[~df_valid["_moeda_up"].isin(MOEDAS_EXTERNAS)].copy()
+
+if not df_ext.empty:
+    ext_alta = 0
+    ext_baixa = 0
+    linhas_ext = []
+
+    for _, r_ext in df_ext.iterrows():
+        m_ext = r_ext["_moeda_up"]
+        ev_ext = str(r_ext.get("Evento", "")).strip()
+        h_ext = str(r_ext.get("Hora", "")).strip()
+        at_s = str(r_ext.get("Atual", "") or "").strip()
+        pr_s = str(r_ext.get("Projeção", "") or "").strip()
+        an_s = str(r_ext.get("Anterior", "") or "").strip()
+
+        reg_e = classificar_evento_b3(ev_ext, m_ext)
+        v_at = converter_numero(at_s)
+        v_pr = converter_numero(pr_s)
+        v_ref = v_pr if v_pr is not None else converter_numero(an_s)
+
+        if v_at is None or v_ref is None or abs(v_at - v_ref) < 1e-9:
+            linhas_ext.append(f"• {h_ext} ({m_ext}) {ev_ext}: neutro / aguardando — validar VALE3, IFNC e DXY")
+        else:
+            lado_win_e = reg_e["sinal_acima"] if v_at > v_ref else -reg_e["sinal_acima"]
+            dir_e = lado_win_e * fator_ativo
+            conf_e = reg_e["conf_alta_win"] if lado_win_e >= 0 else reg_e["conf_baixa_win"]
+            if dir_e > 0:
+                ext_alta += 1
+                linhas_ext.append(f"• {h_ext} ({m_ext}) {ev_ext}: ALTA {ativo_cor} — confirmar com: {conf_e}")
+            elif dir_e < 0:
+                ext_baixa += 1
+                linhas_ext.append(f"• {h_ext} ({m_ext}) {ev_ext}: BAIXA {ativo_cor} — confirmar com: {conf_e}")
+
+    if ext_alta > 0 and ext_baixa == 0:
+        cor_ext = "#00E676"
+        resumo_ext = f"Madrugada a favor de ALTA em {ativo_cor} ({ext_alta} sinal(is))"
+    elif ext_baixa > 0 and ext_alta == 0:
+        cor_ext = "#FF5252"
+        resumo_ext = f"Madrugada a favor de BAIXA em {ativo_cor} ({ext_baixa} sinal(is))"
+    else:
+        cor_ext = "#FFD600"
+        resumo_ext = "Madrugada mista ou neutra"
+
+    itens_html = "<br>".join(linhas_ext)
+    st.markdown(
+        f'<div class="card-bloco" style="border-left: 5px solid {cor_ext};">'
+        f'<div class="titulo-hora" style="color: {cor_ext};">🌍 Antes de BR e US (China, Japão e Europa) — {resumo_ext}</div>'
+        f'<div class="linha-card">{itens_html}</div>'
+        f'<div class="linha-card"><b>Regra de correlação:</b> só opere na direção externa se VALE3, IFNC e DXY confirmarem '
+        f'após 10h00 BRT; se divergirem (Plot5/Plot6), descarte a entrada a favor da notícia.</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 for hora, grupo in df_valid.groupby("Hora", sort=False):
     moedas_bloco = ", ".join(dict.fromkeys(grupo["Moeda"].astype(str).tolist()))
@@ -539,7 +670,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         proj_s = str(row.get("Projeção", "") or "").strip()
         ant_s = str(row.get("Anterior", "") or "").strip()
 
-        regra = classificar_evento_b3(ev)
+        regra = classificar_evento_b3(ev, moeda)
         v_at = converter_numero(atual_s)
         v_pr = converter_numero(proj_s)
         v_an = converter_numero(ant_s)
@@ -559,14 +690,18 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             cor_ev = "#FFD600"
             badge = '<span class="badge-neutro">Aguardando divulgação</span>'
             legenda_item = "Preencha Atual (e Projeção ou Anterior) para calcular a leitura."
+            texto_conf = f"Alta WIN: {regra['conf_alta_win']} | Baixa WIN: {regra['conf_baixa_win']}"
         elif abs(v_at - v_ref) < 1e-9:
             em_linha_qtd += 1
             cls_item = "rot-amarelo"
             cor_ev = "#FFD600"
             badge = f'<span class="badge-neutro">Em linha ({atual_s} ={tag_ref} {ref_s})</span>'
             legenda_item = "Veio igual à referência: sem surpresa isolada; observe os demais dados do mesmo minuto."
+            texto_conf = f"Alta WIN: {regra['conf_alta_win']} | Baixa WIN: {regra['conf_baixa_win']}"
         elif v_at > v_ref:
-            direcao_ref = regra["sinal_acima"] * fator_ativo
+            lado_win = regra["sinal_acima"]
+            direcao_ref = lado_win * fator_ativo
+            texto_conf = regra["conf_alta_win"] if lado_win >= 0 else regra["conf_baixa_win"]
             if direcao_ref > 0:
                 peso_alta_ref += 1
                 cls_item = "rot-verde"
@@ -583,7 +718,9 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 badge = f'<span class="badge-neutro">Acima ({atual_s} vs{tag_ref} {ref_s}) • Neutro</span>'
             legenda_item = f"Leitura imediata: {regra['acima']}."
         else:
-            direcao_ref = -regra["sinal_acima"] * fator_ativo
+            lado_win = -regra["sinal_acima"]
+            direcao_ref = lado_win * fator_ativo
+            texto_conf = regra["conf_alta_win"] if lado_win >= 0 else regra["conf_baixa_win"]
             if direcao_ref > 0:
                 peso_alta_ref += 1
                 cls_item = "rot-verde"
@@ -600,7 +737,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
                 badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro</span>'
             legenda_item = f"Leitura imediata: {regra['abaixo']}."
 
-        itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev))
+        itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
 
     if aguardando_qtd == len(itens_render):
         cor_borda = "#FFD600"
@@ -608,9 +745,8 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         veredito = "PACOTE AGUARDANDO DIVULGAÇÃO"
         interpretacao = "Prepare os níveis do Cockpit-B3 / painel-posicoes-b3 e evite clicar no primeiro segundo."
         confluencia_fazer = (
-            "Se o pacote sair desfavorável ao WIN (inflação/juros para cima), mas o WIN furar um fundo perto de um muro "
-            "do Cockpit-B3 / painel-posicoes-b3 e fechar de volta acima enquanto o IFNC segura acima do próprio fundo "
-            "(Plot5 do seu indicador NTSL), o mercado absorveu a notícia ruim (espelho no topo com Plot6 se sair favorável)."
+            "Valide se VALE3, PETR4, IFNC, DI1FUT e DXY acompanham a direção assim que sair o dado; "
+            "se houver falso rompimento contra o dado (Plot5/Plot6), o mercado absorveu a notícia."
         )
         confluencia_evitar = (
             "Se o pacote sair alinhado e tanto WIN quanto IFNC romperem o próprio extremo juntos "
@@ -621,17 +757,14 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         cls_bloco = "rot-amarelo"
         veredito = f"PACOTE MISTO / CABO DE GUERRA (Alta {ativo_cor}: {peso_alta_ref} × Baixa {ativo_cor}: {peso_baixa_ref})"
         interpretacao = (
-            "Sinais opostos no mesmo horário: resultado esperado é varredura de máxima e mínima nos primeiros minutos, "
-            "não tendência limpa imediata. Espere fechar 5Min e valide se há divergência entre WIN e IFNC."
+            "Sinais opostos no mesmo horário: espere fechar 5Min e veja qual lado VALE3, IFNC e DI1FUT realmente assumem."
         )
         confluencia_fazer = (
             "Priorize falso rompimento nas extremidades perto de muros do Cockpit-B3 / painel-posicoes-b3: "
-            "fundo varrido no WIN com IFNC segurando acima do próprio fundo (Plot5) ou topo varrido no WIN "
-            "com IFNC abaixo do próprio topo (Plot6)."
+            "fundo varrido no WIN com IFNC acima do próprio fundo (Plot5) ou topo varrido no WIN com IFNC abaixo do topo (Plot6)."
         )
         confluencia_evitar = (
-            "Evite perseguir rompimento no meio do canal ou entrar se tanto WIN quanto IFNC romperem "
-            "o próprio extremo juntos (com o WDO rompendo para o lado oposto)."
+            "Evite perseguir rompimento no meio do canal ou operar contra rompimento alinhado de WIN + IFNC."
         )
     elif peso_alta_ref > 0:
         cor_borda = "#00E676"
@@ -639,16 +772,14 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
         veredito = f"PACOTE ALINHADO: VIÉS ALTA {ativo_cor} / BAIXA {outro_ativo} (força {peso_alta_ref})"
         interpretacao = (
-            f"Predomínio a favor da alta de {ativo_cor} e queda de {outro_ativo} "
-            "enquanto DI1FUT e fluxo confirmarem após o primeiro candle de 5Min."
+            f"Visão macro favorece alta de {ativo_cor} e queda de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
         confluencia_fazer = (
-            "Se o WIN furar um topo perto de um muro do Cockpit-B3 / painel-posicoes-b3 e fechar de volta abaixo "
-            "enquanto o IFNC segura abaixo do próprio topo (Plot6 do seu indicador NTSL), o mercado absorveu a notícia boa."
+            "A favor do dado: confirme VALE3/IFNC firmes e DI1FUT/DXY cedendo. "
+            "Contra o dado (absorção): topo varrido no WIN com IFNC abaixo do próprio topo (Plot6)."
         )
         confluencia_evitar = (
-            "Como o pacote veio alinhado, se tanto WIN quanto IFNC romperem o próprio topo juntos "
-            "(com o WDO rompendo mínima para o lado oposto), evite operar reversão (venda) contra o dado."
+            "Se WIN e IFNC romperem o topo juntos (com WDO perdendo mínima), evite vender contra o dado."
         )
     elif peso_baixa_ref > 0:
         cor_borda = "#FF5252"
@@ -656,29 +787,25 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
         veredito = f"PACOTE ALINHADO: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (força {peso_baixa_ref})"
         interpretacao = (
-            f"Predomínio a favor da queda de {ativo_cor} e alta de {outro_ativo} "
-            "enquanto DI1FUT e fluxo confirmarem após o primeiro candle de 5Min."
+            f"Visão macro favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
         confluencia_fazer = (
-            "Se o WIN furar um fundo perto de um muro do Cockpit-B3 / painel-posicoes-b3 e fechar de volta acima "
-            "enquanto o IFNC segura acima do próprio fundo (Plot5 do seu indicador NTSL), o mercado absorveu a notícia ruim."
+            "A favor do dado: confirme DI1FUT/DXY subindo e IFNC/VALE3 cedendo. "
+            "Contra o dado (absorção): fundo varrido no WIN com IFNC acima do próprio fundo (Plot5)."
         )
         confluencia_evitar = (
-            "Como o pacote veio alinhado, se tanto WIN quanto IFNC romperem o próprio fundo juntos "
-            "(com o WDO rompendo máxima para o lado oposto), evite operar reversão (compra) contra o dado."
+            "Se WIN e IFNC romperem o fundo juntos (com WDO rompendo máxima), evite comprar contra o dado."
         )
     else:
         cor_borda = "#FFD600"
         cls_bloco = "rot-amarelo"
         veredito = f"PACOTE EM LINHA ({em_linha_qtd} dado(s) sem surpresa)"
-        interpretacao = "Sem desvio relevante frente à projeção; mantenha a leitura técnica normal dos muros e do fluxo."
+        interpretacao = "Sem desvio relevante frente à referência; siga a correlação técnica normal de VALE3, PETR4, IFNC e DI1FUT."
         confluencia_fazer = (
-            "Trabalhe os muros do Cockpit-B3 / painel-posicoes-b3 validando divergência entre WIN e IFNC "
-            "(Plot5 no fundo e Plot6 no topo do seu indicador NTSL)."
+            "Trabalhe os muros do Cockpit-B3 / painel-posicoes-b3 validando divergência entre WIN e IFNC (Plot5 / Plot6)."
         )
         confluencia_evitar = (
-            "Evite operar reversão se tanto WIN quanto IFNC romperem o próprio extremo juntos "
-            "(com o WDO rompendo para o lado oposto)."
+            "Evite operar reversão se tanto WIN quanto IFNC romperem o próprio extremo juntos."
         )
 
     st.markdown(
@@ -686,19 +813,22 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         f'<div class="titulo-hora" style="color: {cor_borda};">🕒 {dia_atual} • Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</div>'
         f'<div class="linha-card"><span class="{cls_bloco}">Interpretação do conjunto:</span> {interpretacao}</div>'
         f'<div class="linha-card"><b>Regra da janela:</b> {nota_janela_horario(hora)}</div>'
-        f'<div class="linha-card"><span class="{cls_bloco}">Confluência final — o que observar (absorção):</span> {confluencia_fazer}</div>'
-        f'<div class="linha-card"><span class="{cls_bloco}">Confluência final — o que evitar:</span> {confluencia_evitar}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Correlação / confluência — o que confirmar:</span> {confluencia_fazer}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Quando descartar / o que evitar:</span> {confluencia_evitar}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
 
-    with st.expander(f"Ver legenda individual dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
-        for moeda, ev, badge, regra, legenda_item, cls_item, cor_ev in itens_render:
+    with st.expander(f"Ver legenda de correlação dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
+        for moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf in itens_render:
             st.markdown(
                 f'<div class="card-dado" style="border-left: 4px solid {cor_ev};">'
                 f'<div><span class="titulo-evento" style="color: {cor_ev};">{moeda} — {ev}</span> &nbsp;|&nbsp; {badge}</div>'
                 f'<div class="linha-card"><span class="{cls_item}">O que mede:</span> {regra["resumo"]}</div>'
                 f'<div class="linha-card"><span class="{cls_item}">Legenda automática:</span> {legenda_item}</div>'
-                f'Acima: {regra["acima"]}  |  Abaixo: {regra["abaixo"]}'
-                f'',unsafe_allow_html=True,
-)
+                f'<div class="linha-card"><span class="{cls_item}">Confirmação de correlação (a favor):</span> {texto_conf}</div>'
+                f'<div class="linha-card"><span class="rot-vermelho">Descartar se:</span> {regra["descarte"]}</div>'
+                f'<div class="linha-card"><span class="rot-acima">Acima:</span> {regra["acima"]} &nbsp;|&nbsp; <span class="rot-vermelho">Abaixo:</span> {regra["abaixo"]}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
