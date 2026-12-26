@@ -544,28 +544,99 @@ def resumir_ata_copom(texto):
             break
     return pts_hawk, pts_dove, destaques
 
+def _seta_focus(v_ant, v_hj):
+    if v_hj > v_ant:
+        return "subiu"
+    if v_hj < v_ant:
+        return "caiu"
+    return "parado"
+
+def _frase_trade_focus(rotulo, s27):
+    if rotulo == "IPCA":
+        if s27 == "subiu":
+            return "Inflação esperada para 2027 piorou: segura juros (DI1FUT) altos e dá suporte ao WDO."
+        if s27 == "caiu":
+            return "Inflação esperada para 2027 cedeu: alivia DI1FUT e ajuda o WIN."
+        return "Sem mudança na inflação esperada para 2027: observe DI1FUT às 09h00."
+    if rotulo == "PIB Total":
+        if s27 == "caiu":
+            return "Economia esfriando em 2027: pesa em ações ligadas ao consumo no WIN."
+        if s27 == "subiu":
+            return "Atividade mais firme em 2027: ajuda cíclicos no WIN, mas vigie DI1FUT."
+        return "Sem revisão relevante no PIB de 2027."
+    if rotulo == "Câmbio":
+        if s27 == "subiu":
+            return "Mercado revisou o dólar para cima: favorece viés comprador no WDO."
+        if s27 == "caiu":
+            return "Mercado revisou o dólar para baixo: alivia WDO e ajuda o WIN."
+        return "Câmbio projetado estável na semana."
+    if rotulo == "Selic":
+        if s27 == "caiu":
+            return "Mercado ainda vê corte leve em 2027, mas o juro segue bem alto."
+        if s27 == "subiu":
+            return "Mercado precifica juro mais alto em 2027: pressiona WIN e apoia WDO."
+        return "Expectativa de Selic estável: acompanhe a curva DI1FUT."
+    if rotulo == "IGP-M":
+        if s27 == "subiu":
+            return "Pressão de preços no atacado continua subindo em 2027."
+        if s27 == "caiu":
+            return "Alívio de preços no atacado em 2027."
+        return "IGP-M projetado estável na semana."
+    if s27 == "subiu":
+        return "Preços controlados pelo governo subiram na semana para 2027."
+    if s27 == "caiu":
+        return "Preços controlados pelo governo recuaram na semana para 2027."
+    return "Preços administrados estáveis na semana."
+
 def resumir_boletim_focus(texto):
-    achados = []
+    linhas_tab = []
+    for ln in str(texto or "").splitlines():
+        partes = [p.strip() for p in ln.split("\t") if p.strip() != ""]
+        if len(partes) >= 4 and "INDICADOR" not in partes[0].upper():
+            linhas_tab.append({
+                "Indicador": partes[0],
+                "2026 (semana passada → hoje)": partes[1],
+                "2027 (semana passada → hoje)": partes[2],
+                "O que significa no seu trade": partes[3],
+            })
+    if linhas_tab:
+        return linhas_tab
+
     alvos = (
-        ("IPCA", r"IPCA\s*\(variação\s*%\)"),
-        ("PIB Total", r"PIB Total\s*\([^)]+\)"),
-        ("Câmbio", r"Câmbio\s*\([^)]+\)"),
-        ("Selic", r"Selic\s*\([^)]+\)"),
-        ("IGP-M", r"IGP-M\s*\([^)]+\)"),
-        ("IPCA Administrados", r"IPCA Administrados\s*\([^)]+\)"),
+        ("IPCA", "IPCA (inflação oficial)", "%", r"IPCA\s*\(variação\s*%\)"),
+        ("PIB Total", "PIB Total (crescimento)", "%", r"PIB Total\s*\([^)]+\)"),
+        ("Câmbio", "Câmbio (dólar)", "", r"Câmbio\s*\([^)]+\)"),
+        ("Selic", "Selic (juro básico)", "%", r"Selic\s*\([^)]+\)"),
+        ("IGP-M", "IGP-M (atacado / aluguel)", "%", r"IGP-M\s*\([^)]+\)"),
+        ("IPCA Administrados", "IPCA Administrados (energia, gasolina, tarifas)", "%", r"IPCA Administrados\s*\([^)]+\)"),
     )
-    for rotulo, padrao in alvos:
+    saida = []
+    for chave, nome_exib, suf, padrao in alvos:
         m = re.search(rf"{padrao}[^\n]{{0,180}}", texto, flags=re.IGNORECASE)
         if not m:
             continue
         nums = re.findall(r"-?\d+,\d+", m.group(0))
-        if rotulo == "Selic" and len(nums) >= 4:
-            achados.append(f"{rotulo}: 2026 = {nums[0]}% | 2027 = {nums[1]} -> {nums[3]}%")
+        if chave == "Selic" and len(nums) >= 4:
+            s27 = _seta_focus(converter_numero(nums[2]) or 0.0, converter_numero(nums[3]) or 0.0)
+            saida.append({
+                "Indicador": nome_exib,
+                "2026 (semana passada → hoje)": f"{nums[0]}{suf} (atual)",
+                "2027 (semana passada → hoje)": f"{nums[2]}{suf} → {nums[3]}{suf} ({s27})",
+                "O que significa no seu trade": _frase_trade_focus(chave, s27),
+            })
         elif len(nums) >= 8:
-            achados.append(f"{rotulo}: 2026 = {nums[1]} -> {nums[2]} | 2027 = {nums[6]} -> {nums[7]}")
-        elif len(nums) >= 3:
-            achados.append(f"{rotulo}: 2026 = {nums[1]} -> {nums[2]}")
-    return achados
+            s26 = _seta_focus(converter_numero(nums[1]) or 0.0, converter_numero(nums[2]) or 0.0)
+            s27 = _seta_focus(converter_numero(nums[6]) or 0.0, converter_numero(nums[7]) or 0.0)
+            saida.append({
+                "Indicador": nome_exib,
+"2026 (semana passada → hoje)": f"{nums[1]}{suf} → {nums[2]}{suf} ({s26})",
+"2027 (semana passada → hoje)": f"{nums[6]}{suf} → {nums[7]}{suf} ({s27})",
+"O que significa no seu trade": _frase_trade_focus(chave, s27),
+})
+return saida
+
+### Parte 6 de 9 (`app.py` — `painel-agenda-macro`)
+```python
 st.title("📅 Agenda Econômica B3 • Somente BR e US (Ordem Exata Colada)")
 st.caption("Leitura exclusiva de Brasil (BR) e Estados Unidos (US), mantendo a sequência exata em que você colou.")
 
@@ -657,8 +728,7 @@ with st.expander("📋 Colar agenda / Importar documento semanal (.csv ou .txt)"
             ok_gh = salvar_semana_disco(novo_mapa)
             sufixo_gh = " e gravado no GitHub." if ok_gh else " localmente."
             st.success(f"Semana restaurada (somente BR e US){sufixo_gh}")
-            st.rerun()
-with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próximo)", expanded=False):
+            st.rerun()with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próximo)", expanded=False):
     tipo_doc = st.radio("Documento para atualizar:", ["Ata do Copom", "Boletim Focus"], horizontal=True, key="tipo_doc_bc")
     arq_doc = st.file_uploader("Enviar arquivo (.pdf ou .txt):", type=["pdf", "txt"], key="up_doc_bc")
     txt_doc = st.text_area("Ou cole trechos do documento:", height=130, key="txt_doc_bc")
@@ -709,15 +779,17 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
     focus_salvo = st.session_state["resumos_bc"].get("focus")
     if focus_salvo:
         linhas_f = focus_salvo.get("linhas", [])
-        corpo = "<br>".join(f"• {ln}" for ln in linhas_f) or "• Linhas de IPCA/Selic/PIB/Câmbio não localizadas neste formato."
-        st.markdown(
-            f'<div class="card-bloco" style="border-left: 5px solid #FFD600;">'
-            f'<div class="titulo-hora" style="color: #FFD600;">Boletim Focus (vigente) — IPCA, Selic, PIB e Câmbio</div>'
-            f'<div class="linha-card">{corpo}</div>'
-            f'<div class="linha-card"><b>Regra rápida:</b> alta em IPCA/Selic favorece WDO e pesa no WIN; queda favorece WIN e alivia WDO.</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown("**Boletim Focus (vigente) — 2026 e 2027**")
+        if linhas_f and isinstance(linhas_f[0], dict):
+            st.dataframe(pd.DataFrame(linhas_f), use_container_width=True, hide_index=True)
+        else:
+            corpo = "<br>".join(f"• {ln}" for ln in linhas_f) or "• Nenhuma linha salva."
+            st.markdown(
+                f'<div class="card-bloco" style="border-left: 5px solid #FFD600;">'
+                f'<div class="linha-card">{corpo}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
 st.markdown(f"### 1. {dia_atual} — Tabela BR e US na ordem exata colada")
 df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
