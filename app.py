@@ -165,9 +165,9 @@ REGRAS_B3 = [
     (
         ("PETRÓLEO", "PETROLEO", "CUSHING", "BAKER HUGHES", "GASOLINA", "DESTILADOS", "GÁS NATURAL"),
         "energia",
-        +1,
-        "Energia/commodities: estoques menores ou queda de oferta tendem a sustentar petróleo e PETR4 (peso forte no WIN).",
-        "WIN: apoio se PETR4 ceder menos / pressão se petróleo cair | WDO: neutro a firme",
+        -1,
+        "Energia/commodities: estoques acima da projeção indicam mais oferta (pressionam petróleo e PETR4); estoques menores sustentam PETR4.",
+        "WIN: pressão de BAIXA se PETR4 ceder junto | WDO: neutro a firme",
         "WIN: apoio de ALTA se PETR4 subir junto | WDO: alívio de BAIXA",
         "PETR4 subindo + IFNC sustentando (compra no WIN / venda no WDO)",
         "PETR4 caindo + WDO firme (venda no WIN / compra no WDO)",
@@ -1043,10 +1043,19 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             else:
                 cls_item = "rot-amarelo"
                 cor_ev = "#FFD600"
-                badge = f'<span class="badge-neutro">Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro{tag_peso}</span>'
-            legenda_item = f"Leitura imediata: {regra['abaixo']}."
+badge = f'Abaixo ({atual_s} vs{tag_ref} {ref_s}) • Neutro{tag_peso}'
+legenda_item = f"Leitura imediata: {regra['abaixo']}."
+itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
 
-        itens_render.append((moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf))
+### Parte 10 de 10 (`app.py` — `painel-agenda-macro`)
+```python
+    saldo_peso = abs(peso_alta_ref - peso_baixa_ref)
+    maior_peso = max(peso_alta_ref, peso_baixa_ref)
+    menor_peso = min(peso_alta_ref, peso_baixa_ref)
+    tem_dominancia = (menor_peso == 0 and maior_peso > 0) or (
+        saldo_peso >= 3 and maior_peso >= menor_peso * 2
+    )
+
     if aguardando_qtd == len(itens_render):
         cor_borda = "#FFD600"
         cls_bloco = "rot-amarelo"
@@ -1060,12 +1069,12 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
             "Se o pacote sair alinhado e tanto WIN quanto IFNC romperem o próprio extremo juntos "
             "(com o WDO rompendo para o lado oposto), evite operar reversão contra o dado."
         )
-    elif peso_alta_ref > 0 and peso_baixa_ref > 0:
+    elif peso_alta_ref > 0 and peso_baixa_ref > 0 and not tem_dominancia:
         cor_borda = "#FFD600"
         cls_bloco = "rot-amarelo"
         veredito = f"PACOTE MISTO / CABO DE GUERRA (peso Alta {ativo_cor}: {peso_alta_ref} × peso Baixa {ativo_cor}: {peso_baixa_ref})"
         interpretacao = (
-            "Sinais opostos no mesmo horário: espere fechar 5Min e veja qual lado VALE3, IFNC e DI1FUT realmente assumem."
+            "Sinais opostos equilibrados no mesmo horário: espere fechar 5Min e veja qual lado VALE3, IFNC e DI1FUT realmente assumem."
         )
         confluencia_fazer = (
             "Priorize falso rompimento nas extremidades perto de muros do Cockpit-B3 / painel-posicoes-b3: "
@@ -1074,11 +1083,12 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         confluencia_evitar = (
             "Evite perseguir rompimento no meio do canal ou operar contra rompimento alinhado de WIN + IFNC."
         )
-    elif peso_alta_ref > 0:
+    elif peso_alta_ref > peso_baixa_ref:
         cor_borda = "#00E676"
         cls_bloco = "rot-verde"
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
-        veredito = f"PACOTE ALINHADO: VIÉS ALTA {ativo_cor} / BAIXA {outro_ativo} (peso {peso_alta_ref})"
+        rot_pacote = "PACOTE ALINHADO" if peso_baixa_ref == 0 else "PACOTE DOMINANTE"
+        veredito = f"{rot_pacote}: VIÉS ALTA {ativo_cor} / BAIXA {outro_ativo} (peso {peso_alta_ref} × {peso_baixa_ref})"
         interpretacao = (
             f"Visão favorece alta de {ativo_cor} e queda de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
@@ -1089,11 +1099,12 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         confluencia_evitar = (
             "Se WIN e IFNC romperem o topo juntos (com WDO perdendo mínima), evite vender contra o dado."
         )
-    elif peso_baixa_ref > 0:
+    elif peso_baixa_ref > peso_alta_ref:
         cor_borda = "#FF5252"
         cls_bloco = "rot-vermelho"
         outro_ativo = "WDO" if ativo_cor == "WIN" else "WIN"
-        veredito = f"PACOTE ALINHADO: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (peso {peso_baixa_ref})"
+        rot_pacote = "PACOTE ALINHADO" if peso_alta_ref == 0 else "PACOTE DOMINANTE"
+        veredito = f"{rot_pacote}: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (peso {peso_baixa_ref} × {peso_alta_ref})"
         interpretacao = (
             f"Visão favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
         )
