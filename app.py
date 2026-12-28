@@ -427,48 +427,26 @@ AGENDA_INICIAL_SEMANA = {
         {"Hora": "12:30", "Moeda": "US", "Evento": "EIA - Taxas semanais de utilização de refinarias (Semanal)", "Atual": "", "Projeção": "", "Anterior": "1,3%"},
         {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Combustível Destilado", "Atual": "", "Projeção": "", "Anterior": "0,027M"},
         {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Gasolina", "Atual": "", "Projeção": "", "Anterior": "0,039M"},
-        {"Hora": "14:30", "Moeda": "BR", "Evento": "Índice de Evolução de Emprego do CAGED (Nov)", "Atual": "", "Projeção": "", "Anterior": "3,27K"},
-        {"Hora": "14:30", "Moeda": "BR", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "", "Projeção": "", "Anterior": "-2,843B"},
-        {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "477"},
-        {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem Total de Sondas dos EUA por Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "614"},
-        {"Hora": "16:00", "Moeda": "US", "Evento": "Atas da Reunião do FOMC", "Atual": "", "Projeção": "", "Anterior": ""},
-    ],
-    "Quinta": [
-        {"Hora": "09:00", "Moeda": "BR", "Evento": "Taxa de Longo Prazo TLP (Q1)", "Atual": "", "Projeção": "", "Anterior": "9,29%"},
-        {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "", "Projeção": "189K", "Anterior": "181K"},
-        {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "", "Projeção": "", "Anterior": "1.652K"},
-        {"Hora": "10:30", "Moeda": "US", "Evento": "Média de Pedidos de Seguro-Desemprego (4 Semanas)", "Atual": "", "Projeção": "", "Anterior": "184,50K"},
-        {"Hora": "12:30", "Moeda": "US", "Evento": "Estoque de Gás Natural", "Atual": "", "Projeção": "", "Anterior": "-101B"},
-        {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 4 semanas", "Atual": "", "Projeção": "", "Anterior": "4,165%"},
-               {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
-    ],
-      "Sexta": [],
+{"Hora": "14:30", "Moeda": "BR", "Evento": "Índice de Evolução de Emprego do CAGED (Nov)", "Atual": "", "Projeção": "", "Anterior": "3,27K"},
+{"Hora": "14:30", "Moeda": "BR", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "", "Projeção": "", "Anterior": "-2,843B"},
+{"Hora": "15:00", "Moeda": "US", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "477"},
+{"Hora": "15:00", "Moeda": "US", "Evento": "Contagem Total de Sondas dos EUA por Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "614"},
+{"Hora": "16:00", "Moeda": "US", "Evento": "Atas da Reunião do FOMC", "Atual": "", "Projeção": "", "Anterior": ""},
+],
+"Quinta": [
+{"Hora": "09:00", "Moeda": "BR", "Evento": "Taxa de Longo Prazo TLP (Q1)", "Atual": "", "Projeção": "", "Anterior": "9,29%"},
+{"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "", "Projeção": "189K", "Anterior": "181K"},
+{"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "", "Projeção": "", "Anterior": "1.652K"},
+{"Hora": "10:30", "Moeda": "US", "Evento": "Média de Pedidos de Seguro-Desemprego (4 Semanas)", "Atual": "", "Projeção": "", "Anterior": "184,50K"},
+{"Hora": "12:30", "Moeda": "US", "Evento": "Estoque de Gás Natural", "Atual": "", "Projeção": "", "Anterior": "-101B"},
+{"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 4 semanas", "Atual": "", "Projeção": "", "Anterior": "4,165%"},
+{"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
+],
+"Sexta": list(),
 }
 
-def filtrar_br_us(df):
-
-def carregar_semana_salva():
-    mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
-    texto_remoto = _ler_arquivo_github(ARQ_SEMANAL.name)
-    if texto_remoto:
-        ARQ_SEMANAL.write_text(texto_remoto, encoding="utf-8")
-    if ARQ_SEMANAL.exists():
-        try:
-            df_s = pd.read_csv(ARQ_SEMANAL, dtype=str).fillna("")
-            for c in COLUNAS_SEMANA:
-                if c not in df_s.columns:
-                    df_s[c] = ""
-            for d in DIAS_SEMANA:
-                mapa[d] = filtrar_br_us(df_s[df_s["Dia"] == d])
-            outros_dias_qtd = sum(len(mapa[d]) for d in DIAS_SEMANA if d != "Segunda")
-            if outros_dias_qtd > 0:
-                return mapa
-        except Exception:
-            pass
-    for d in DIAS_SEMANA:
-        mapa[d] = filtrar_br_us(pd.DataFrame(AGENDA_INICIAL_SEMANA.get(d, []), columns=COLUNAS_AGENDA))
-    return mapa
-
+### Parte 4 de 11 (`app.py` — `painel-agenda-macro`)
+```python
 def filtrar_br_us(df):
     if df is None or df.empty:
         return pd.DataFrame(columns=COLUNAS_AGENDA)
@@ -488,7 +466,9 @@ def detectar_dia_cabecalho(linha):
 
 def _limpar_celula(txt):
     s = str(txt or "").replace("\xa0", " ").strip()
-    return "" if s in ("-", "—", "–") else s
+    if s in ("-", "—", "–") or s.upper() in ("FERIADO", "DIA TODO"):
+        return ""
+    return s
 
 def interpretar_texto_por_dia(texto_bruto, dia_padrao):
     padrao_hora = re.compile(r"^\d{2}:\d{2}$")
@@ -499,10 +479,19 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
     i = 0
     while i < len(linhas):
         ln_strip = linhas[i].replace("\xa0", " ").strip()
+        up_strip = ln_strip.upper()
         dia_det = detectar_dia_cabecalho(ln_strip)
         if dia_det is not None:
             dia_corrente = dia_det
             i += 1
+            continue
+        if up_strip in ("DIA TODO", "FERIADO"):
+            i += 1
+            while i < len(linhas):
+                prox_f = linhas[i].replace("\xa0", " ").strip()
+                if padrao_hora.match(prox_f) or detectar_dia_cabecalho(prox_f) is not None or prox_f.upper() == "DIA TODO":
+                    break
+                i += 1
             continue
         if not padrao_hora.match(ln_strip):
             i += 1
@@ -514,10 +503,14 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
         evento = re.sub(r"\s+", " ", linhas[i + 2].replace("\xa0", " ").strip())
         i += 3
 
-        linhas_vals = []
+        linhas_vals = list()
         while i < len(linhas):
             prox = linhas[i].replace("\xa0", " ").strip()
-            if padrao_hora.match(prox) or detectar_dia_cabecalho(prox) is not None:
+            if (
+                padrao_hora.match(prox)
+                or detectar_dia_cabecalho(prox) is not None
+                or prox.upper() in ("DIA TODO", "FERIADO")
+            ):
                 break
             linhas_vals.append(linhas[i])
             i += 1
@@ -538,7 +531,7 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
             else:
                 atual, proj, ant = "", "", ""
         else:
-            brutos_vals = []
+            brutos_vals = list()
             for lv in linhas_vals:
                 for p in lv.split("\t"):
                     val = _limpar_celula(p)
@@ -553,7 +546,7 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
             else:
                 atual, proj, ant = "", "", ""
 
-        por_dia.setdefault(dia_corrente, []).append({
+        por_dia.setdefault(dia_corrente, list()).append({
             "Hora": hora,
             "Moeda": moeda,
             "Evento": evento,
@@ -566,8 +559,7 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
         d: pd.DataFrame(lst, columns=COLUNAS_AGENDA)
         for d, lst in por_dia.items()
     }
-
-def _cfg_github():
+    def _cfg_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
     branch = st.secrets.get("GITHUB_BRANCH", "main").strip()
@@ -628,14 +620,17 @@ def carregar_semana_salva():
                     df_s[c] = ""
             for d in DIAS_SEMANA:
                 mapa[d] = filtrar_br_us(df_s[df_s["Dia"] == d])
-            return mapa
+            outros_dias_qtd = sum(len(mapa[d]) for d in DIAS_SEMANA if d != "Segunda")
+            if outros_dias_qtd > 0:
+                return mapa
         except Exception:
             pass
-    mapa["Segunda"] = pd.DataFrame(AGENDA_INICIAL, columns=COLUNAS_AGENDA)
+    for d in DIAS_SEMANA:
+        mapa[d] = filtrar_br_us(pd.DataFrame(AGENDA_INICIAL_SEMANA.get(d, list()), columns=COLUNAS_AGENDA))
     return mapa
 
 def exportar_dataframe_semanal(mapa_dias):
-    partes = []
+    partes = list()
     for d in DIAS_SEMANA:
         df_d = filtrar_br_us(mapa_dias.get(d, pd.DataFrame(columns=COLUNAS_AGENDA)))
         if not df_d.empty:
@@ -678,7 +673,7 @@ def _texto_legivel(texto):
     return (imprimiveis / max(len(amostra), 1)) >= 0.92
 
 def extrair_texto_documento(arquivo, texto_colado):
-    partes = []
+    partes = list()
     if arquivo is not None:
         if arquivo.name.upper().endswith(".PDF"):
             if PdfReader is None:
@@ -695,13 +690,13 @@ def extrair_texto_documento(arquivo, texto_colado):
 
 def resumir_ata_copom(texto):
     if not _texto_legivel(texto):
-        return 0, 0, []
+        return 0, 0, list()
     low = texto.lower()
     if not any(k in low for k in ("copom", "selic", "política monetária", "meta")):
-        return 0, 0, []
+        return 0, 0, list()
     pts_hawk = sum(low.count(t) for t in TERMOS_HAWKISH)
     pts_dove = sum(low.count(t) for t in TERMOS_DOVISH)
-    destaques = []
+    destaques = list()
 
     m_selic = re.search(r"Selic em\s*(\d+,\d+%\s*a\.a\.)", texto, flags=re.IGNORECASE)
     if m_selic:
@@ -777,9 +772,9 @@ def _frase_trade_focus(rotulo, s27):
 
 def resumir_boletim_focus(texto):
     if not _texto_legivel(texto):
-        return []
+        return list()
     chaves_focus = ("IPCA", "PIB", "CÂMBIO", "CAMBIO", "SELIC", "IGP-M")
-    linhas_tab = []
+    linhas_tab = list()
     for ln in str(texto or "").splitlines():
         partes = [p.strip() for p in ln.split("\t") if p.strip() != ""]
         if len(partes) >= 4 and "INDICADOR" not in partes[0].upper():
@@ -801,7 +796,7 @@ def resumir_boletim_focus(texto):
         ("IGP-M", "IGP-M (atacado / aluguel)", "%", r"IGP-M\s*\([^)]+\)"),
         ("IPCA Administrados", "IPCA Administrados (energia, gasolina, tarifas)", "%", r"IPCA Administrados\s*\([^)]+\)"),
     )
-    saida = []
+    saida = list()
     for chave, nome_exib, suf, padrao in alvos:
         m = re.search(rf"{padrao}[^\n]{{0,180}}", texto, flags=re.IGNORECASE)
         if not m:
@@ -980,110 +975,108 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
     if ata_salva:
         hawk = int(ata_salva.get("hawk", 0))
         dove = int(ata_salva.get("dove", 0))
-        destaques = ata_salva.get("destaques", [])
-        data_ata = ata_salva.get("atualizado_em", "")
-        tag_ata = f" • salvo em {data_ata}" if data_ata else ""
-        if hawk > dove:
-            cor_bc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
-            veredito_bc = f"TOM MAIS DURO / HAWKISH (duro: {hawk} × brando: {dove}) — pressão no WIN / suporte no WDO"
-        elif dove > hawk:
-            cor_bc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
-            veredito_bc = f"TOM MAIS BRANDO / DOVISH (brando: {dove} × duro: {hawk}) — alívio no WIN / pressão no WDO"
-        else:
-            cor_bc = "#FFD600"
-            veredito_bc = f"TOM EQUILIBRADO (duro: {hawk} × brando: {dove}) — validar no DI1FUT às 09h00"
-        lista_html = "<br>".join(f"• {d}" for d in destaques) or "• Nenhuma frase-chave encontrada no trecho."
-        st.markdown(
-            f'<div class="card-bloco" style="border-left: 5px solid {cor_bc};">'
-            f'<div class="titulo-hora" style="color: {cor_bc};">Ata do Copom (vigente{tag_ata}) — {veredito_bc}</div>'
-            f'<div class="linha-card">{lista_html}</div>'
-            f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
-    focus_salvo = st.session_state["resumos_bc"].get("focus")
-    if focus_salvo:
-        linhas_f = focus_salvo.get("linhas", [])
-        data_fc = focus_salvo.get("atualizado_em", "")
-        tag_fc = f" • salvo em {data_fc}" if data_fc else ""
-        if linhas_f and isinstance(linhas_f[0], dict):
-            pts_pressao = 0
-            pts_alivio = 0
-            for item_f in linhas_f:
-                ind_f = str(item_f.get("Indicador", "")).upper()
-                col27 = str(item_f.get("2027 (semana passada → hoje)", "")).lower()
-                if "PIB" in ind_f:
-                    if "(caiu)" in col27:
-                        pts_pressao += 1
-                    elif "(subiu)" in col27:
-                        pts_alivio += 1
-                else:
-                    if "(subiu)" in col27:
-                        pts_pressao += 1
-                    elif "(caiu)" in col27:
-                        pts_alivio += 1
-
-            if pts_pressao > pts_alivio:
-                cor_fc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
-                veredito_fc = (
-                    f"SENTIMENTO MAIS DEFENSIVO / PRESSÃO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
-                    f"— pressão no WIN / suporte no WDO"
-                )
-            elif pts_alivio > pts_pressao:
-                cor_fc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
-                veredito_fc = (
-                    f"SENTIMENTO DE ALÍVIO (alívio: {pts_alivio} × pressão: {pts_pressao}) "
-                    f"— apoio no WIN / alívio no WDO"
-                )
-            else:
-                cor_fc = "#FFD600"
-                veredito_fc = (
-                    f"SENTIMENTO MISTO / EQUILIBRADO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
-                    f"— validar no DI1FUT às 09h00"
-                )
-
-            st.markdown(
-                f'<div class="card-bloco" style="border-left: 5px solid {cor_fc};">'
-                f'<div class="titulo-hora" style="color: {cor_fc};">Boletim Focus (vigente{tag_fc}) — {veredito_fc}</div>'
-                f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-            st.dataframe(pd.DataFrame(linhas_f), use_container_width=True, hide_index=True)
-        else:
-            corpo = "<br>".join(f"• {ln}" for ln in linhas_f) or "• Nenhuma linha salva."
-            st.markdown(
-                f'<div class="card-bloco" style="border-left: 5px solid #FFD600;">'
-                f'<div class="linha-card">{corpo}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-
+destaques = ata_salva.get("destaques", list())
+data_ata = ata_salva.get("atualizado_em", "")
+tag_ata = f" • salvo em {data_ata}" if data_ata else ""
+if hawk > dove:
+cor_bc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
+veredito_bc = f"TOM MAIS DURO / HAWKISH (duro: {hawk} × brando: {dove}) — pressão no WIN / suporte no WDO"
+elif dove > hawk:
+cor_bc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
+veredito_bc = f"TOM MAIS BRANDO / DOVISH (brando: {dove} × duro: {hawk}) — alívio no WIN / pressão no WDO"
+else:
+cor_bc = "#FFD600"
+veredito_bc = f"TOM EQUILIBRADO (duro: {hawk} × brando: {dove}) — validar no DI1FUT às 09h00"
+lista_html = "
+".join(f"• {d}" for d in destaques) or "• Nenhuma frase-chave encontrada no trecho."
+st.markdown(
+f''
+f'Ata do Copom (vigente{tag_ata}) — {veredito_bc}'
+f'{lista_html}'
+f'Confirmação na tela: valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).'
+f'',
+unsafe_allow_html=True,
+)
+focus_salvo = st.session_state["resumos_bc"].get("focus")
+if focus_salvo:
+linhas_f = focus_salvo.get("linhas", list())
+data_fc = focus_salvo.get("atualizado_em", "")
+tag_fc = f" • salvo em {data_fc}" if data_fc else ""
+if linhas_f and isinstance(linhas_f[0], dict):
+pts_pressao = 0
+pts_alivio = 0
+for item_f in linhas_f:
+ind_f = str(item_f.get("Indicador", "")).upper()
+col27 = str(item_f.get("2027 (semana passada → hoje)", "")).lower()
+if "PIB" in ind_f:
+if "(caiu)" in col27:
+pts_pressao += 1
+elif "(subiu)" in col27:
+pts_alivio += 1
+else:
+if "(subiu)" in col27:
+pts_pressao += 1
+elif "(caiu)" in col27:
+pts_alivio += 1
+if pts_pressao > pts_alivio:
+cor_fc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
+veredito_fc = (
+f"SENTIMENTO MAIS DEFENSIVO / PRESSÃO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
+f"— pressão no WIN / suporte no WDO"
+)
+elif pts_alivio > pts_pressao:
+cor_fc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
+veredito_fc = (
+f"SENTIMENTO DE ALÍVIO (alívio: {pts_alivio} × pressão: {pts_pressao}) "
+f"— apoio no WIN / alívio no WDO"
+)
+else:
+cor_fc = "#FFD600"
+veredito_fc = (
+f"SENTIMENTO MISTO / EQUILIBRADO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
+f"— validar no DI1FUT às 09h00"
+)
+st.markdown(
+f''
+f'Boletim Focus (vigente{tag_fc}) — {veredito_fc}'
+f'Confirmação na tela: valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).'
+f'',
+unsafe_allow_html=True,
+)
+st.dataframe(pd.DataFrame(linhas_f), use_container_width=True, hide_index=True)
+else:
+corpo = "
+".join(f"• {ln}" for ln in linhas_f) or "• Nenhuma linha salva."
+st.markdown(
+f''
+f'{corpo}'
+f'',
+unsafe_allow_html=True,
+)
 st.markdown(f"### 1. {dia_atual} — Tabela BR e US na ordem exata colada")
 df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
-
 df_edit = st.data_editor(
-    df_base_tab,
-    use_container_width=True,
-    hide_index=True,
-    num_rows="dynamic",
-    column_config={"_index": None},
-    key=f"editor_ordem_exata_{dia_atual}",
+df_base_tab,
+use_container_width=True,
+hide_index=True,
+num_rows="dynamic",
+column_config={"index": None},
+key=f"editor_ordem_exata{dia_atual}",
 )
-
 df_edit_limpo = df_edit[COLUNAS_AGENDA].fillna("").reset_index(drop=True)
 if not df_edit_limpo.equals(df_base_tab):
-    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
-    ARQ_SEMANAL.write_text(exportar_dataframe_semanal(st.session_state["agenda_semana"]).to_csv(index=False), encoding="utf-8")
-
+st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+ARQ_SEMANAL.write_text(exportar_dataframe_semanal(st.session_state["agenda_semana"]).to_csv(index=False), encoding="utf-8")
 if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
-    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
-    ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
-    if ok_gh:
-        st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
-    else:
-        st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
+if ok_gh:
+st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
+else:
+st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+
+### Parte 9 de 11 (`app.py` — `painel-agenda-macro`)
+```python
 with st.expander(f"🧭 Checklist rápido de absorção no 5Min (base: {ativo_cor})", expanded=False):
     outro_chk = "WDO" if ativo_cor == "WIN" else "WIN"
     st.markdown(
@@ -1117,7 +1110,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
     peso_baixa_ref = 0
     em_linha_qtd = 0
     aguardando_qtd = 0
-    itens_render = []
+    itens_render = list()
 
     for _, row in grupo.iterrows():
         ev = str(row.get("Evento", "")).strip()
@@ -1140,8 +1133,7 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         else:
             v_ref = v_an
             ref_s = ant_s
-            tag_ref = " ant."
-        if v_at is None or v_ref is None:
+            tag_ref = " ant."        if v_at is None or v_ref is None:
             aguardando_qtd += 1
             cls_item = "rot-amarelo"
             cor_ev = "#FFD600"
@@ -1252,48 +1244,46 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         rot_pacote = "PACOTE ALINHADO" if peso_alta_ref == 0 else "PACOTE DOMINANTE"
         veredito = f"{rot_pacote}: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (peso {peso_baixa_ref} × {peso_alta_ref})"
         interpretacao = (
-            f"Visão favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
-        )
-        confluencia_fazer = (
-            "A favor do dado: confirme DI1FUT/DXY subindo e IFNC/VALE3 cedendo. "
-            "Contra o dado (absorção): fundo varrido no WIN com IFNC acima do próprio fundo (Plot5)."
-        )
-        confluencia_evitar = (
-            "Se WIN e IFNC romperem o fundo juntos (com WDO rompendo máxima), evite comprar contra o dado."
-        )
-    else:
-        cor_borda = "#FFD600"
-        cls_bloco = "rot-amarelo"
-        veredito = f"PACOTE EM LINHA ({em_linha_qtd} dado(s) sem surpresa)"
-        interpretacao = "Sem desvio relevante frente à referência; siga a correlação técnica normal de VALE3, PETR4, IFNC e DI1FUT."
-        confluencia_fazer = (
-            "Trabalhe os muros do Cockpit-B3 / painel-posicoes-b3 validando divergência entre WIN e IFNC (Plot5 / Plot6)."
-        )
-        confluencia_evitar = (
-            "Evite operar reversão se tanto WIN quanto IFNC romperem o próprio extremo juntos."
-        )
-
-    st.markdown(
-        f'<div class="card-bloco" style="border-left: 5px solid {cor_borda};">'
-        f'<div class="titulo-hora" style="color: {cor_borda};">🕒 {dia_atual} • Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</div>'
-        f'<div class="linha-card"><span class="{cls_bloco}">Interpretação do conjunto:</span> {interpretacao}</div>'
-        f'<div class="linha-card"><b>Regra da janela:</b> {nota_janela_horario(hora)}</div>'
-        f'<div class="linha-card"><span class="{cls_bloco}">Correlação / confluência — o que confirmar:</span> {confluencia_fazer}</div>'
-        f'<div class="linha-card"><span class="{cls_bloco}">Quando descartar / o que evitar:</span> {confluencia_evitar}</div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
-    with st.expander(f"Ver legenda de correlação dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
-        for moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf in itens_render:
-            st.markdown(
-                f'<div class="card-dado" style="border-left: 4px solid {cor_ev};">'
-                f'<div><span class="titulo-evento" style="color: {cor_ev};">{moeda} — {ev}</span> &nbsp;|&nbsp; {badge}</div>'
-                f'<div class="linha-card"><span class="{cls_item}">O que mede:</span> {regra["resumo"]}</div>'
-                f'<div class="linha-card"><span class="{cls_item}">Legenda automática:</span> {legenda_item}</div>'
-                f'<div class="linha-card"><span class="{cls_item}">Confirmação de correlação (a favor):</span> {texto_conf}</div>'
-                f'<div class="linha-card"><span class="rot-vermelho">Descartar se:</span> {regra["descarte"]}</div>'
-                f'<div class="linha-card"><span class="rot-acima">Acima:</span> {regra["acima"]} &nbsp;|&nbsp; <span class="rot-vermelho">Abaixo:</span> {regra["abaixo"]}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+f"Visão favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
+)
+confluencia_fazer = (
+"A favor do dado: confirme DI1FUT/DXY subindo e IFNC/VALE3 cedendo. "
+"Contra o dado (absorção): fundo varrido no WIN com IFNC acima do próprio fundo (Plot5)."
+)
+confluencia_evitar = (
+"Se WIN e IFNC romperem o fundo juntos (com WDO rompendo máxima), evite comprar contra o dado."
+)
+else:
+cor_borda = "#FFD600"
+cls_bloco = "rot-amarelo"
+veredito = f"PACOTE EM LINHA ({em_linha_qtd} dado(s) sem surpresa)"
+interpretacao = "Sem desvio relevante frente à referência; siga a correlação técnica normal de VALE3, PETR4, IFNC e DI1FUT."
+confluencia_fazer = (
+"Trabalhe os muros do Cockpit-B3 / painel-posicoes-b3 validando divergência entre WIN e IFNC (Plot5 / Plot6)."
+)
+confluencia_evitar = (
+"Evite operar reversão se tanto WIN quanto IFNC romperem o próprio extremo juntos."
+)
+st.markdown(
+f''
+f'🕒 {dia_atual} • Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}'
+f'Interpretação do conjunto: {interpretacao}'
+f'Regra da janela: {nota_janela_horario(hora)}'
+f'Correlação / confluência — o que confirmar: {confluencia_fazer}'
+f'Quando descartar / o que evitar: {confluencia_evitar}'
+f'',
+unsafe_allow_html=True,
+)
+with st.expander(f"Ver legenda de correlação dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
+for moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf in itens_render:
+st.markdown(
+f''
+f'{moeda} — {ev}  |  {badge}'
+f'O que mede: {regra["resumo"]}'
+f'Legenda automática: {legenda_item}'
+f'Confirmação de correlação (a favor): {texto_conf}'
+f'Descartar se: {regra["descarte"]}'
+f'Acima: {regra["acima"]}  |  Abaixo: {regra["abaixo"]}'
+f'',
+unsafe_allow_html=True,
+)
