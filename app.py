@@ -443,7 +443,7 @@ AGENDA_INICIAL_SEMANA = {
 }
 
 ### Parte 5 de 12 (`app.py` — `painel-agenda-macro`)
-```python
+
 def filtrar_br_us(df):
     if df is None or df.empty:
         return pd.DataFrame(columns=COLUNAS_AGENDA)
