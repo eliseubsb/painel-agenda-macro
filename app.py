@@ -444,9 +444,7 @@ AGENDA_INICIAL_SEMANA = {
     ],
     "Sexta": [],
 }
-Na função `carregar_semana_salva()` (Parte 5), garanta também os colchetes `[]` no `.get(d, [])`:
-
-``    for d in DIAS_SEMANA:
+for d in DIAS_SEMANA:
         mapa[d] = filtrar_br_us(pd.DataFrame(AGENDA_INICIAL_SEMANA.get(d, list()), columns=COLUNAS_AGENDA))
     return mapa
 
