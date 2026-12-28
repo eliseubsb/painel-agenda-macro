@@ -366,75 +366,108 @@ MAPA_DIAS_TEXTO = {
     "SEX": "Sexta",
 }
 
-AGENDA_INICIAL = [
-    {"Hora": "08:25", "Moeda": "BR", "Evento": "Boletim Focus", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Hora": "08:30", "Moeda": "BR", "Evento": "Empréstimos Bancários (Mensal) (Nov)", "Atual": "", "Projeção": "", "Anterior": "0,4%"},
-    {"Hora": "10:30", "Moeda": "US", "Evento": "Nível de Estoques do Varejo excluindo Automóveis (Nov)", "Atual": "", "Projeção": "", "Anterior": "0,6%"},
-    {"Hora": "10:30", "Moeda": "US", "Evento": "Balança Comercial de Bens (Nov)", "Atual": "", "Projeção": "-145,70B", "Anterior": "-149,68B"},
-    {"Hora": "10:30", "Moeda": "US", "Evento": "Estoques no Atacado (Mensal) (Nov)", "Atual": "", "Projeção": "0,5%", "Anterior": "1,0%"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Índice de Atividade das Empresas Fed Dallas (Dez)", "Atual": "", "Projeção": "", "Anterior": "6,8"},
-    {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 3 meses", "Atual": "", "Projeção": "4,311%", "Anterior": "4,345%"},
-    {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 6 meses", "Atual": "", "Projeção": "", "Anterior": "4,500%"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "S&P 500 - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-46,2K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Nasdaq 100 - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "22,3K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Ouro - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "168,6K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Petróleo - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "28,8K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Alumínio: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-2,7K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Cobre - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "13,7K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Prata - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "13,5K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Gás Natural: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-245,7K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Trigo: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-61,2K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Milho: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-79,6K"},
-    {"Hora": "17:30", "Moeda": "US", "Evento": "Soja: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "140,3K"},
-    {"Hora": "17:30", "Moeda": "BR", "Evento": "BRL – Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "18,2K"},
-    {"Hora": "18:30", "Moeda": "US", "Evento": "Balanço Patrimonial do Federal Reserve", "Atual": "", "Projeção": "", "Anterior": "6.750B"},
-    {"Hora": "18:30", "Moeda": "US", "Evento": "Saldos de reservas com bancos do Federal Reserve", "Atual": "", "Projeção": "", "Anterior": "2,919T"},
-    {"Hora": "08:00", "Moeda": "BR", "Evento": "IGP-M (Mensal) (Dez)", "Atual": "", "Projeção": "", "Anterior": "1,24%"},
-    {"Hora": "09:00", "Moeda": "BR", "Evento": "Taxa de Desemprego no Brasil (Nov)", "Atual": "", "Projeção": "", "Anterior": "5,1%"},
-    {"Hora": "10:55", "Moeda": "US", "Evento": "Índice Redbook (Anual)", "Atual": "", "Projeção": "", "Anterior": "11,6%"},
-    {"Hora": "11:00", "Moeda": "US", "Evento": "Preços de Imóveis S&P/CS Composto-20 (s.a.s.) (Anual) (Out)", "Atual": "", "Projeção": "2,4%", "Anterior": "2,6%"},
-    {"Hora": "11:00", "Moeda": "US", "Evento": "Preços de Imóveis S&P/CS Composto-20 (s.a.s.) (Mensal) (Out)", "Atual": "", "Projeção": "", "Anterior": "-0,5%"},
-    {"Hora": "11:00", "Moeda": "US", "Evento": "Preços de Imóveis S&P/CS Composto-20 (a.s.) (Mensal) (Out)", "Atual": "", "Projeção": "", "Anterior": "0,1%"},
-    {"Hora": "11:00", "Moeda": "US", "Evento": "Índice de Preços de Imóveis (Out)", "Atual": "", "Projeção": "", "Anterior": "444,4"},
-    {"Hora": "11:00", "Moeda": "US", "Evento": "Índice de Preços de Imóveis (Anual) (Out)", "Atual": "", "Projeção": "", "Anterior": "2,5%"},
-    {"Hora": "11:00", "Moeda": "US", "Evento": "Índice de Preços de Imóveis (Mensal) (Out)", "Atual": "", "Projeção": "0,1%", "Anterior": "0,0%"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Subíndice de Receita com Serviços Fed Dallas (Dez)", "Atual": "", "Projeção": "", "Anterior": "4,5"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Perspectiva do Setor de Serviços de Texas (Dez)", "Atual": "", "Projeção": "", "Anterior": "-2,1"},
-    {"Hora": "15:00", "Moeda": "US", "Evento": "Leilão Americano Note a 7 anos", "Atual": "", "Projeção": "", "Anterior": "4,708%"},
-    {"Hora": "18:30", "Moeda": "US", "Evento": "Estoques de Petróleo Bruto Semanal API", "Atual": "", "Projeção": "", "Anterior": "2,484M"},
-    {"Hora": "08:30", "Moeda": "BR", "Evento": "Superávit Orçamentário (Nov)", "Atual": "", "Projeção": "", "Anterior": "49,100B"},
-    {"Hora": "08:30", "Moeda": "BR", "Evento": "Dívida Bruta/PIB (Mensal) (Nov)", "Atual": "", "Projeção": "", "Anterior": "83,7%"},
-    {"Hora": "08:30", "Moeda": "BR", "Evento": "Balanço Orçamentário (Nov)", "Atual": "", "Projeção": "", "Anterior": "-75,900B"},
-    {"Hora": "08:30", "Moeda": "BR", "Evento": "Dívida Líquida/PIB (Nov)", "Atual": "", "Projeção": "", "Anterior": "69,7%"},
-    {"Hora": "09:00", "Moeda": "US", "Evento": "Pedidos de Hipotecas MBA (Semanal)", "Atual": "", "Projeção": "", "Anterior": "-6,0%"},
-    {"Hora": "09:00", "Moeda": "US", "Evento": "Índice do Mercado Hipotecário", "Atual": "", "Projeção": "", "Anterior": "188,9"},
-    {"Hora": "09:00", "Moeda": "US", "Evento": "Índice de Compras MBA", "Atual": "", "Projeção": "", "Anterior": "139,9"},
-    {"Hora": "09:00", "Moeda": "US", "Evento": "Pedidos de Refinanciamento Hipotecário", "Atual": "", "Projeção": "", "Anterior": "477,6"},
-    {"Hora": "09:00", "Moeda": "US", "Evento": "Juros de Hipotecas de 30 anos MBA", "Atual": "", "Projeção": "", "Anterior": "7,30%"},
-    {"Hora": "11:45", "Moeda": "US", "Evento": "PMI de Chicago (Dez)", "Atual": "", "Projeção": "56,1", "Anterior": "57,4"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Petróleo Bruto", "Atual": "", "Projeção": "", "Anterior": "0,828M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Petróleo em Cushing", "Atual": "", "Projeção": "", "Anterior": "1,218M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Gasolina", "Atual": "", "Projeção": "", "Anterior": "0,877M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Óleo para Aquecimento", "Atual": "", "Projeção": "", "Anterior": "0,438M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Relatório Semanal EIA de Estoques de Destilados", "Atual": "", "Projeção": "", "Anterior": "1,661M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Importações de Petróleo Bruto", "Atual": "", "Projeção": "", "Anterior": "1,276M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Atividade das refinarias de Petróleo pela EIA (Semanal)", "Atual": "", "Projeção": "", "Anterior": "0,313M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "EIA - Taxas semanais de utilização de refinarias (Semanal)", "Atual": "", "Projeção": "", "Anterior": "1,3%"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Combustível Destilado", "Atual": "", "Projeção": "", "Anterior": "0,027M"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Gasolina", "Atual": "", "Projeção": "", "Anterior": "0,039M"},
-    {"Hora": "14:30", "Moeda": "BR", "Evento": "Índice de Evolução de Emprego do CAGED (Nov)", "Atual": "", "Projeção": "", "Anterior": "3,27K"},
-    {"Hora": "14:30", "Moeda": "BR", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "", "Projeção": "", "Anterior": "-2,843B"},
-    {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "477"},
-    {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem Total de Sondas dos EUA por Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "614"},
-    {"Hora": "16:00", "Moeda": "US", "Evento": "Atas da Reunião do FOMC", "Atual": "", "Projeção": "", "Anterior": ""},
-    {"Hora": "09:00", "Moeda": "BR", "Evento": "Taxa de Longo Prazo TLP (Q1)", "Atual": "", "Projeção": "", "Anterior": "9,29%"},
-    {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "", "Projeção": "189K", "Anterior": "181K"},
-    {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "", "Projeção": "", "Anterior": "1.652K"},
-    {"Hora": "10:30", "Moeda": "US", "Evento": "Média de Pedidos de Seguro-Desemprego (4 Semanas)", "Atual": "", "Projeção": "", "Anterior": "184,50K"},
-    {"Hora": "12:30", "Moeda": "US", "Evento": "Estoque de Gás Natural", "Atual": "", "Projeção": "", "Anterior": "-101B"},
-    {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 4 semanas", "Atual": "", "Projeção": "", "Anterior": "4,165%"},
-    {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
-]
+AGENDA_INICIAL_SEMANA = {
+    "Segunda": [
+        {"Hora": "08:25", "Moeda": "BR", "Evento": "Boletim Focus", "Atual": "", "Projeção": "", "Anterior": ""},
+        {"Hora": "08:30", "Moeda": "BR", "Evento": "Empréstimos Bancários (Mensal) (Nov)", "Atual": "", "Projeção": "", "Anterior": "0,4%"},
+        {"Hora": "10:30", "Moeda": "US", "Evento": "Nível de Estoques do Varejo excluindo Automóveis (Nov)", "Atual": "", "Projeção": "", "Anterior": "0,6%"},
+        {"Hora": "10:30", "Moeda": "US", "Evento": "Balança Comercial de Bens (Nov)", "Atual": "", "Projeção": "-145,70B", "Anterior": "-149,68B"},
+        {"Hora": "10:30", "Moeda": "US", "Evento": "Estoques no Atacado (Mensal) (Nov)", "Atual": "", "Projeção": "0,5%", "Anterior": "1,0%"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Índice de Atividade das Empresas Fed Dallas (Dez)", "Atual": "", "Projeção": "", "Anterior": "6,8"},
+        {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 3 meses", "Atual": "", "Projeção": "4,311%", "Anterior": "4,345%"},
+        {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 6 meses", "Atual": "", "Projeção": "", "Anterior": "4,500%"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "S&P 500 - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-46,2K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Nasdaq 100 - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "22,3K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Ouro - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "168,6K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Petróleo - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "28,8K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Alumínio: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-2,7K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Cobre - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "13,7K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Prata - Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "13,5K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Gás Natural: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-245,7K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Trigo: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-61,2K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Milho: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "-79,6K"},
+        {"Hora": "17:30", "Moeda": "US", "Evento": "Soja: Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "140,3K"},
+        {"Hora": "17:30", "Moeda": "BR", "Evento": "BRL – Posições líquidas de especuladores no relatório da CFTC", "Atual": "", "Projeção": "", "Anterior": "18,2K"},
+        {"Hora": "18:30", "Moeda": "US", "Evento": "Balanço Patrimonial do Federal Reserve", "Atual": "", "Projeção": "", "Anterior": "6.750B"},
+        {"Hora": "18:30", "Moeda": "US", "Evento": "Saldos de reservas com bancos do Federal Reserve", "Atual": "", "Projeção": "", "Anterior": "2,919T"},
+    ],
+    "Terça": [
+        {"Hora": "08:00", "Moeda": "BR", "Evento": "IGP-M (Mensal) (Dez)", "Atual": "", "Projeção": "", "Anterior": "1,24%"},
+        {"Hora": "09:00", "Moeda": "BR", "Evento": "Taxa de Desemprego no Brasil (Nov)", "Atual": "", "Projeção": "", "Anterior": "5,1%"},
+        {"Hora": "10:55", "Moeda": "US", "Evento": "Índice Redbook (Anual)", "Atual": "", "Projeção": "", "Anterior": "11,6%"},
+        {"Hora": "11:00", "Moeda": "US", "Evento": "Preços de Imóveis S&P/CS Composto-20 (s.a.s.) (Anual) (Out)", "Atual": "", "Projeção": "2,4%", "Anterior": "2,6%"},
+        {"Hora": "11:00", "Moeda": "US", "Evento": "Preços de Imóveis S&P/CS Composto-20 (s.a.s.) (Mensal) (Out)", "Atual": "", "Projeção": "", "Anterior": "-0,5%"},
+        {"Hora": "11:00", "Moeda": "US", "Evento": "Preços de Imóveis S&P/CS Composto-20 (a.s.) (Mensal) (Out)", "Atual": "", "Projeção": "", "Anterior": "0,1%"},
+        {"Hora": "11:00", "Moeda": "US", "Evento": "Índice de Preços de Imóveis (Out)", "Atual": "", "Projeção": "", "Anterior": "444,4"},
+        {"Hora": "11:00", "Moeda": "US", "Evento": "Índice de Preços de Imóveis (Anual) (Out)", "Atual": "", "Projeção": "", "Anterior": "2,5%"},
+        {"Hora": "11:00", "Moeda": "US", "Evento": "Índice de Preços de Imóveis (Mensal) (Out)", "Atual": "", "Projeção": "0,1%", "Anterior": "0,0%"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Subíndice de Receita com Serviços Fed Dallas (Dez)", "Atual": "", "Projeção": "", "Anterior": "4,5"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Perspectiva do Setor de Serviços de Texas (Dez)", "Atual": "", "Projeção": "", "Anterior": "-2,1"},
+        {"Hora": "15:00", "Moeda": "US", "Evento": "Leilão Americano Note a 7 anos", "Atual": "", "Projeção": "", "Anterior": "4,708%"},
+        {"Hora": "18:30", "Moeda": "US", "Evento": "Estoques de Petróleo Bruto Semanal API", "Atual": "", "Projeção": "", "Anterior": "2,484M"},
+    ],
+    "Quarta": [
+        {"Hora": "08:30", "Moeda": "BR", "Evento": "Superávit Orçamentário (Nov)", "Atual": "", "Projeção": "", "Anterior": "49,100B"},
+        {"Hora": "08:30", "Moeda": "BR", "Evento": "Dívida Bruta/PIB (Mensal) (Nov)", "Atual": "", "Projeção": "", "Anterior": "83,7%"},
+        {"Hora": "08:30", "Moeda": "BR", "Evento": "Balanço Orçamentário (Nov)", "Atual": "", "Projeção": "", "Anterior": "-75,900B"},
+        {"Hora": "08:30", "Moeda": "BR", "Evento": "Dívida Líquida/PIB (Nov)", "Atual": "", "Projeção": "", "Anterior": "69,7%"},
+        {"Hora": "09:00", "Moeda": "US", "Evento": "Pedidos de Hipotecas MBA (Semanal)", "Atual": "", "Projeção": "", "Anterior": "-6,0%"},
+        {"Hora": "09:00", "Moeda": "US", "Evento": "Índice do Mercado Hipotecário", "Atual": "", "Projeção": "", "Anterior": "188,9"},
+        {"Hora": "09:00", "Moeda": "US", "Evento": "Índice de Compras MBA", "Atual": "", "Projeção": "", "Anterior": "139,9"},
+        {"Hora": "09:00", "Moeda": "US", "Evento": "Pedidos de Refinanciamento Hipotecário", "Atual": "", "Projeção": "", "Anterior": "477,6"},
+        {"Hora": "09:00", "Moeda": "US", "Evento": "Juros de Hipotecas de 30 anos MBA", "Atual": "", "Projeção": "", "Anterior": "7,30%"},
+        {"Hora": "11:45", "Moeda": "US", "Evento": "PMI de Chicago (Dez)", "Atual": "", "Projeção": "56,1", "Anterior": "57,4"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Petróleo Bruto", "Atual": "", "Projeção": "", "Anterior": "0,828M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Petróleo em Cushing", "Atual": "", "Projeção": "", "Anterior": "1,218M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Gasolina", "Atual": "", "Projeção": "", "Anterior": "0,877M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Estoques de Óleo para Aquecimento", "Atual": "", "Projeção": "", "Anterior": "0,438M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Relatório Semanal EIA de Estoques de Destilados", "Atual": "", "Projeção": "", "Anterior": "1,661M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Importações de Petróleo Bruto", "Atual": "", "Projeção": "", "Anterior": "1,276M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Atividade das refinarias de Petróleo pela EIA (Semanal)", "Atual": "", "Projeção": "", "Anterior": "0,313M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "EIA - Taxas semanais de utilização de refinarias (Semanal)", "Atual": "", "Projeção": "", "Anterior": "1,3%"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Combustível Destilado", "Atual": "", "Projeção": "", "Anterior": "0,027M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Gasolina", "Atual": "", "Projeção": "", "Anterior": "0,039M"},
+        {"Hora": "14:30", "Moeda": "BR", "Evento": "Índice de Evolução de Emprego do CAGED (Nov)", "Atual": "", "Projeção": "", "Anterior": "3,27K"},
+        {"Hora": "14:30", "Moeda": "BR", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "", "Projeção": "", "Anterior": "-2,843B"},
+        {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "477"},
+        {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem Total de Sondas dos EUA por Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "614"},
+        {"Hora": "16:00", "Moeda": "US", "Evento": "Atas da Reunião do FOMC", "Atual": "", "Projeção": "", "Anterior": ""},
+    ],
+    "Quinta": [
+        {"Hora": "09:00", "Moeda": "BR", "Evento": "Taxa de Longo Prazo TLP (Q1)", "Atual": "", "Projeção": "", "Anterior": "9,29%"},
+        {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Iniciais por Seguro-Desemprego", "Atual": "", "Projeção": "189K", "Anterior": "181K"},
+        {"Hora": "10:30", "Moeda": "US", "Evento": "Pedidos Contínuos por Seguro-Desemprego", "Atual": "", "Projeção": "", "Anterior": "1.652K"},
+        {"Hora": "10:30", "Moeda": "US", "Evento": "Média de Pedidos de Seguro-Desemprego (4 Semanas)", "Atual": "", "Projeção": "", "Anterior": "184,50K"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Estoque de Gás Natural", "Atual": "", "Projeção": "", "Anterior": "-101B"},
+        {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 4 semanas", "Atual": "", "Projeção": "", "Anterior": "4,165%"},
+{"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
+],
+"Sexta": [],
+}
+
+### Bloco 2 — Na Parte 5 (no lugar de `def carregar_semana_salva():`)
+```python
+def carregar_semana_salva():
+    mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
+    texto_remoto = _ler_arquivo_github(ARQ_SEMANAL.name)
+    if texto_remoto:
+        ARQ_SEMANAL.write_text(texto_remoto, encoding="utf-8")
+    if ARQ_SEMANAL.exists():
+        try:
+            df_s = pd.read_csv(ARQ_SEMANAL, dtype=str).fillna("")
+            for c in COLUNAS_SEMANA:
+                if c not in df_s.columns:
+                    df_s[c] = ""
+            for d in DIAS_SEMANA:
+                mapa[d] = filtrar_br_us(df_s[df_s["Dia"] == d])
+            outros_dias_qtd = sum(len(mapa[d]) for d in DIAS_SEMANA if d != "Segunda")
+            if outros_dias_qtd > 0:
+                return mapa
+        except Exception:
+            pass
+    for d in DIAS_SEMANA:
+        mapa[d] = filtrar_br_us(pd.DataFrame(AGENDA_INICIAL_SEMANA.get(d, []), columns=COLUNAS_AGENDA))
+    return mapa
 
 def filtrar_br_us(df):
     if df is None or df.empty:
