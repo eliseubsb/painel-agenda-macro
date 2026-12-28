@@ -975,108 +975,113 @@ with st.expander("📄 Ata do Copom e Boletim Focus (resumo salvo até o próxim
     if ata_salva:
         hawk = int(ata_salva.get("hawk", 0))
         dove = int(ata_salva.get("dove", 0))
-destaques = ata_salva.get("destaques", list())
-data_ata = ata_salva.get("atualizado_em", "")
-tag_ata = f" • salvo em {data_ata}" if data_ata else ""
-if hawk > dove:
-cor_bc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
-veredito_bc = f"TOM MAIS DURO / HAWKISH (duro: {hawk} × brando: {dove}) — pressão no WIN / suporte no WDO"
-elif dove > hawk:
-cor_bc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
-veredito_bc = f"TOM MAIS BRANDO / DOVISH (brando: {dove} × duro: {hawk}) — alívio no WIN / pressão no WDO"
-else:
-cor_bc = "#FFD600"
-veredito_bc = f"TOM EQUILIBRADO (duro: {hawk} × brando: {dove}) — validar no DI1FUT às 09h00"
-lista_html = "
-".join(f"• {d}" for d in destaques) or "• Nenhuma frase-chave encontrada no trecho."
-st.markdown(
-f''
-f'Ata do Copom (vigente{tag_ata}) — {veredito_bc}'
-f'{lista_html}'
-f'Confirmação na tela: valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).'
-f'',
-unsafe_allow_html=True,
-)
-focus_salvo = st.session_state["resumos_bc"].get("focus")
-if focus_salvo:
-linhas_f = focus_salvo.get("linhas", list())
-data_fc = focus_salvo.get("atualizado_em", "")
-tag_fc = f" • salvo em {data_fc}" if data_fc else ""
-if linhas_f and isinstance(linhas_f[0], dict):
-pts_pressao = 0
-pts_alivio = 0
-for item_f in linhas_f:
-ind_f = str(item_f.get("Indicador", "")).upper()
-col27 = str(item_f.get("2027 (semana passada → hoje)", "")).lower()
-if "PIB" in ind_f:
-if "(caiu)" in col27:
-pts_pressao += 1
-elif "(subiu)" in col27:
-pts_alivio += 1
-else:
-if "(subiu)" in col27:
-pts_pressao += 1
-elif "(caiu)" in col27:
-pts_alivio += 1
-if pts_pressao > pts_alivio:
-cor_fc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
-veredito_fc = (
-f"SENTIMENTO MAIS DEFENSIVO / PRESSÃO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
-f"— pressão no WIN / suporte no WDO"
-)
-elif pts_alivio > pts_pressao:
-cor_fc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
-veredito_fc = (
-f"SENTIMENTO DE ALÍVIO (alívio: {pts_alivio} × pressão: {pts_pressao}) "
-f"— apoio no WIN / alívio no WDO"
-)
-else:
-cor_fc = "#FFD600"
-veredito_fc = (
-f"SENTIMENTO MISTO / EQUILIBRADO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
-f"— validar no DI1FUT às 09h00"
-)
-st.markdown(
-f''
-f'Boletim Focus (vigente{tag_fc}) — {veredito_fc}'
-f'Confirmação na tela: valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).'
-f'',
-unsafe_allow_html=True,
-)
-st.dataframe(pd.DataFrame(linhas_f), use_container_width=True, hide_index=True)
-else:
-corpo = "
-".join(f"• {ln}" for ln in linhas_f) or "• Nenhuma linha salva."
-st.markdown(
-f''
-f'{corpo}'
-f'',
-unsafe_allow_html=True,
-)
+        destaques = ata_salva.get("destaques", list())
+        data_ata = ata_salva.get("atualizado_em", "")
+        tag_ata = f" • salvo em {data_ata}" if data_ata else ""
+        if hawk > dove:
+            cor_bc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
+            veredito_bc = f"TOM MAIS DURO / HAWKISH (duro: {hawk} × brando: {dove}) — pressão no WIN / suporte no WDO"
+        elif dove > hawk:
+            cor_bc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
+            veredito_bc = f"TOM MAIS BRANDO / DOVISH (brando: {dove} × duro: {hawk}) — alívio no WIN / pressão no WDO"
+        else:
+            cor_bc = "#FFD600"
+            veredito_bc = f"TOM EQUILIBRADO (duro: {hawk} × brando: {dove}) — validar no DI1FUT às 09h00"
+        sep_html = chr(60) + "br" + chr(62)
+        lista_html = sep_html.join(f"• {d}" for d in destaques) or "• Nenhuma frase-chave encontrada no trecho."
+        st.markdown(
+            f'<div class="card-bloco" style="border-left: 5px solid {cor_bc};">'
+            f'<div class="titulo-hora" style="color: {cor_bc};">Ata do Copom (vigente{tag_ata}) — {veredito_bc}</div>'
+            f'<div class="linha-card">{lista_html}</div>'
+            f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+    focus_salvo = st.session_state["resumos_bc"].get("focus")
+    if focus_salvo:
+        linhas_f = focus_salvo.get("linhas", list())
+        data_fc = focus_salvo.get("atualizado_em", "")
+        tag_fc = f" • salvo em {data_fc}" if data_fc else ""
+        if linhas_f and isinstance(linhas_f[0], dict):
+            pts_pressao = 0
+            pts_alivio = 0
+            for item_f in linhas_f:
+                ind_f = str(item_f.get("Indicador", "")).upper()
+                col27 = str(item_f.get("2027 (semana passada → hoje)", "")).lower()
+                if "PIB" in ind_f:
+                    if "(caiu)" in col27:
+                        pts_pressao += 1
+                    elif "(subiu)" in col27:
+                        pts_alivio += 1
+                else:
+                    if "(subiu)" in col27:
+                        pts_pressao += 1
+                    elif "(caiu)" in col27:
+                        pts_alivio += 1
+
+            if pts_pressao > pts_alivio:
+                cor_fc = "#FF5252" if ativo_cor == "WIN" else "#00E676"
+                veredito_fc = (
+                    f"SENTIMENTO MAIS DEFENSIVO / PRESSÃO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
+                    f"— pressão no WIN / suporte no WDO"
+                )
+            elif pts_alivio > pts_pressao:
+                cor_fc = "#00E676" if ativo_cor == "WIN" else "#FF5252"
+                veredito_fc = (
+                    f"SENTIMENTO DE ALÍVIO (alívio: {pts_alivio} × pressão: {pts_pressao}) "
+                    f"— apoio no WIN / alívio no WDO"
+                )
+            else:
+                cor_fc = "#FFD600"
+                veredito_fc = (
+                    f"SENTIMENTO MISTO / EQUILIBRADO (pressão: {pts_pressao} × alívio: {pts_alivio}) "
+                    f"— validar no DI1FUT às 09h00"
+                )
+
+            st.markdown(
+                f'<div class="card-bloco" style="border-left: 5px solid {cor_fc};">'
+                f'<div class="titulo-hora" style="color: {cor_fc};">Boletim Focus (vigente{tag_fc}) — {veredito_fc}</div>'
+                f'<div class="linha-card"><b>Confirmação na tela:</b> valide DI1FUT na abertura das 09h00 e IFNC após 10h00 (Plot5/Plot6).</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            st.dataframe(pd.DataFrame(linhas_f), use_container_width=True, hide_index=True)
+        else:
+            sep_html = chr(60) + "br" + chr(62)
+            corpo = sep_html.join(f"• {ln}" for ln in linhas_f) or "• Nenhuma linha salva."
+            st.markdown(
+                f'<div class="card-bloco" style="border-left: 5px solid #FFD600;">'
+                f'<div class="linha-card">{corpo}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
 st.markdown(f"### 1. {dia_atual} — Tabela BR e US na ordem exata colada")
 df_base_tab = st.session_state["agenda_semana"][dia_atual][COLUNAS_AGENDA].fillna("").reset_index(drop=True)
+
 df_edit = st.data_editor(
-df_base_tab,
-use_container_width=True,
-hide_index=True,
-num_rows="dynamic",
-column_config={"index": None},
-key=f"editor_ordem_exata{dia_atual}",
+    df_base_tab,
+    use_container_width=True,
+    hide_index=True,
+    num_rows="dynamic",
+    column_config={"_index": None},
+    key=f"editor_ordem_exata_{dia_atual}",
 )
+
 df_edit_limpo = df_edit[COLUNAS_AGENDA].fillna("").reset_index(drop=True)
 if not df_edit_limpo.equals(df_base_tab):
-st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
-ARQ_SEMANAL.write_text(exportar_dataframe_semanal(st.session_state["agenda_semana"]).to_csv(index=False), encoding="utf-8")
-if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
-st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
-ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
-if ok_gh:
-st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
-else:
-st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+    ARQ_SEMANAL.write_text(exportar_dataframe_semanal(st.session_state["agenda_semana"]).to_csv(index=False), encoding="utf-8")
 
-### Parte 9 de 11 (`app.py` — `painel-agenda-macro`)
-```python
+if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
+    st.session_state["agenda_semana"][dia_atual] = df_edit_limpo
+    ok_gh = salvar_semana_disco(st.session_state["agenda_semana"])
+    if ok_gh:
+        st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
+    else:
+        st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
+
 with st.expander(f"🧭 Checklist rápido de absorção no 5Min (base: {ativo_cor})", expanded=False):
     outro_chk = "WDO" if ativo_cor == "WIN" else "WIN"
     st.markdown(
