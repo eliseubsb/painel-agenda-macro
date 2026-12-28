@@ -555,7 +555,8 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
     return {
         d: pd.DataFrame(lst, columns=COLUNAS_AGENDA)
         for d, lst in por_dia.items()
-    }def _cfg_github():
+    }
+def _cfg_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
     branch = st.secrets.get("GITHUB_BRANCH", "main").strip()
