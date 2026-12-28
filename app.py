@@ -442,15 +442,11 @@ AGENDA_INICIAL_SEMANA = {
         {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 4 semanas", "Atual": "", "Projeção": "", "Anterior": "4,165%"},
                {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
     ],
-    "Sexta": [],
+      "Sexta": [],
 }
-for d in DIAS_SEMANA:
-        mapa[d] = filtrar_br_us(pd.DataFrame(AGENDA_INICIAL_SEMANA.get(d, list()), columns=COLUNAS_AGENDA))
-    return mapa
 
+def filtrar_br_us(df):
 
-### Bloco 2 — Na Parte 5 (no lugar de `def carregar_semana_salva():`)
-```python
 def carregar_semana_salva():
     mapa = {d: pd.DataFrame(columns=COLUNAS_AGENDA) for d in DIAS_SEMANA}
     texto_remoto = _ler_arquivo_github(ARQ_SEMANAL.name)
