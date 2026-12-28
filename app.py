@@ -143,8 +143,6 @@ CHAVES_PESO_2 = (
     "ESTOQUES DE PETRÓLEO", "ESTOQUES DE PETROLEO",
 )
 
-# sinal_acima (base WIN): -1 = pressiona WIN para baixo / apoia WDO para cima (hawkish)
-#                         +1 = apoia WIN para cima / cede WDO para baixo (dovish)
 REGRAS_B3 = [
     (
         ("DÍVIDA", "DIVIDA", "RESULTADO PRIMÁRIO", "RESULTADO PRIMARIO", "FISCAL"),
@@ -365,7 +363,6 @@ MAPA_DIAS_TEXTO = {
     "SEXTA-FEIRA": "Sexta",
     "SEX": "Sexta",
 }
-
 AGENDA_INICIAL_SEMANA = {
     "Segunda": [
         {"Hora": "08:25", "Moeda": "BR", "Evento": "Boletim Focus", "Atual": "", "Projeção": "", "Anterior": ""},
@@ -426,7 +423,7 @@ AGENDA_INICIAL_SEMANA = {
         {"Hora": "12:30", "Moeda": "US", "Evento": "Atividade das refinarias de Petróleo pela EIA (Semanal)", "Atual": "", "Projeção": "", "Anterior": "0,313M"},
         {"Hora": "12:30", "Moeda": "US", "Evento": "EIA - Taxas semanais de utilização de refinarias (Semanal)", "Atual": "", "Projeção": "", "Anterior": "1,3%"},
         {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Combustível Destilado", "Atual": "", "Projeção": "", "Anterior": "0,027M"},
-               {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Gasolina", "Atual": "", "Projeção": "", "Anterior": "0,039M"},
+        {"Hora": "12:30", "Moeda": "US", "Evento": "Produção de Gasolina", "Atual": "", "Projeção": "", "Anterior": "0,039M"},
         {"Hora": "14:30", "Moeda": "BR", "Evento": "Índice de Evolução de Emprego do CAGED (Nov)", "Atual": "", "Projeção": "", "Anterior": "3,27K"},
         {"Hora": "14:30", "Moeda": "BR", "Evento": "Fluxo Cambial Estrangeiro", "Atual": "", "Projeção": "", "Anterior": "-2,843B"},
         {"Hora": "15:00", "Moeda": "US", "Evento": "Contagem de Sondas Baker Hughes", "Atual": "", "Projeção": "", "Anterior": "477"},
@@ -440,12 +437,12 @@ AGENDA_INICIAL_SEMANA = {
         {"Hora": "10:30", "Moeda": "US", "Evento": "Média de Pedidos de Seguro-Desemprego (4 Semanas)", "Atual": "", "Projeção": "", "Anterior": "184,50K"},
         {"Hora": "12:30", "Moeda": "US", "Evento": "Estoque de Gás Natural", "Atual": "", "Projeção": "", "Anterior": "-101B"},
         {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 4 semanas", "Atual": "", "Projeção": "", "Anterior": "4,165%"},
-        {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
-    ],
-    "Sexta": [],
+{"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
+],
+"Sexta": list(),
 }
 
-### Parte 4 de 11 (`app.py` — `painel-agenda-macro`)
+### Parte 5 de 12 (`app.py` — `painel-agenda-macro`)
 ```python
 def filtrar_br_us(df):
     if df is None or df.empty:
@@ -558,8 +555,7 @@ def interpretar_texto_por_dia(texto_bruto, dia_padrao):
     return {
         d: pd.DataFrame(lst, columns=COLUNAS_AGENDA)
         for d, lst in por_dia.items()
-    }
-    def _cfg_github():
+    }def _cfg_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
     branch = st.secrets.get("GITHUB_BRANCH", "main").strip()
@@ -1081,7 +1077,6 @@ if st.button(f"💾 Salvar alterações de {dia_atual} no GitHub"):
         st.success(f"{dia_atual} gravado permanentemente em {ARQ_SEMANAL.name} no GitHub ({len(df_edit_limpo)} linha(s)).")
     else:
         st.info(f"{dia_atual} salvo localmente ({len(df_edit_limpo)} linha(s)). Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets para gravar no GitHub.")
-
 with st.expander(f"🧭 Checklist rápido de absorção no 5Min (base: {ativo_cor})", expanded=False):
     outro_chk = "WDO" if ativo_cor == "WIN" else "WIN"
     st.markdown(
@@ -1138,7 +1133,8 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         else:
             v_ref = v_an
             ref_s = ant_s
-            tag_ref = " ant."        if v_at is None or v_ref is None:
+            tag_ref = " ant."
+        if v_at is None or v_ref is None:
             aguardando_qtd += 1
             cls_item = "rot-amarelo"
             cor_ev = "#FFD600"
@@ -1249,46 +1245,48 @@ for hora, grupo in df_valid.groupby("Hora", sort=False):
         rot_pacote = "PACOTE ALINHADO" if peso_alta_ref == 0 else "PACOTE DOMINANTE"
         veredito = f"{rot_pacote}: VIÉS BAIXA {ativo_cor} / ALTA {outro_ativo} (peso {peso_baixa_ref} × {peso_alta_ref})"
         interpretacao = (
-f"Visão favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
-)
-confluencia_fazer = (
-"A favor do dado: confirme DI1FUT/DXY subindo e IFNC/VALE3 cedendo. "
-"Contra o dado (absorção): fundo varrido no WIN com IFNC acima do próprio fundo (Plot5)."
-)
-confluencia_evitar = (
-"Se WIN e IFNC romperem o fundo juntos (com WDO rompendo máxima), evite comprar contra o dado."
-)
-else:
-cor_borda = "#FFD600"
-cls_bloco = "rot-amarelo"
-veredito = f"PACOTE EM LINHA ({em_linha_qtd} dado(s) sem surpresa)"
-interpretacao = "Sem desvio relevante frente à referência; siga a correlação técnica normal de VALE3, PETR4, IFNC e DI1FUT."
-confluencia_fazer = (
-"Trabalhe os muros do Cockpit-B3 / painel-posicoes-b3 validando divergência entre WIN e IFNC (Plot5 / Plot6)."
-)
-confluencia_evitar = (
-"Evite operar reversão se tanto WIN quanto IFNC romperem o próprio extremo juntos."
-)
-st.markdown(
-f''
-f'🕒 {dia_atual} • Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}'
-f'Interpretação do conjunto: {interpretacao}'
-f'Regra da janela: {nota_janela_horario(hora)}'
-f'Correlação / confluência — o que confirmar: {confluencia_fazer}'
-f'Quando descartar / o que evitar: {confluencia_evitar}'
-f'',
-unsafe_allow_html=True,
-)
-with st.expander(f"Ver legenda de correlação dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
-for moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf in itens_render:
-st.markdown(
-f''
-f'{moeda} — {ev}  |  {badge}'
-f'O que mede: {regra["resumo"]}'
-f'Legenda automática: {legenda_item}'
-f'Confirmação de correlação (a favor): {texto_conf}'
-f'Descartar se: {regra["descarte"]}'
-f'Acima: {regra["acima"]}  |  Abaixo: {regra["abaixo"]}'
-f'',
-unsafe_allow_html=True,
-)
+            f"Visão favorece queda de {ativo_cor} e alta de {outro_ativo} — só opere a favor se os correlacionados acompanharem."
+        )
+        confluencia_fazer = (
+            "A favor do dado: confirme DI1FUT/DXY subindo e IFNC/VALE3 cedendo. "
+            "Contra o dado (absorção): fundo varrido no WIN com IFNC acima do próprio fundo (Plot5)."
+        )
+        confluencia_evitar = (
+            "Se WIN e IFNC romperem o fundo juntos (com WDO rompendo máxima), evite comprar contra o dado."
+        )
+    else:
+        cor_borda = "#FFD600"
+        cls_bloco = "rot-amarelo"
+        veredito = f"PACOTE EM LINHA ({em_linha_qtd} dado(s) sem surpresa)"
+        interpretacao = "Sem desvio relevante frente à referência; siga a correlação técnica normal de VALE3, PETR4, IFNC e DI1FUT."
+        confluencia_fazer = (
+            "Trabalhe os muros do Cockpit-B3 / painel-posicoes-b3 validando divergência entre WIN e IFNC (Plot5 / Plot6)."
+        )
+        confluencia_evitar = (
+            "Evite operar reversão se tanto WIN quanto IFNC romperem o próprio extremo juntos."
+        )
+
+    st.markdown(
+        f'<div class="card-bloco" style="border-left: 5px solid {cor_borda};">'
+        f'<div class="titulo-hora" style="color: {cor_borda};">🕒 {dia_atual} • Horário {hora} ({moedas_bloco} • {len(itens_render)} dado(s)) — {veredito}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Interpretação do conjunto:</span> {interpretacao}</div>'
+        f'<div class="linha-card"><b>Regra da janela:</b> {nota_janela_horario(hora)}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Correlação / confluência — o que confirmar:</span> {confluencia_fazer}</div>'
+        f'<div class="linha-card"><span class="{cls_bloco}">Quando descartar / o que evitar:</span> {confluencia_evitar}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    with st.expander(f"Ver legenda de correlação dos {len(itens_render)} dado(s) das {hora}", expanded=(len(itens_render) <= 3)):
+        for moeda, ev, badge, regra, legenda_item, cls_item, cor_ev, texto_conf in itens_render:
+            st.markdown(
+                f'<div class="card-dado" style="border-left: 4px solid {cor_ev};">'
+                f'<div><span class="titulo-evento" style="color: {cor_ev};">{moeda} — {ev}</span> &nbsp;|&nbsp; {badge}</div>'
+                f'<div class="linha-card"><span class="{cls_item}">O que mede:</span> {regra["resumo"]}</div>'
+                f'<div class="linha-card"><span class="{cls_item}">Legenda automática:</span> {legenda_item}</div>'
+                f'<div class="linha-card"><span class="{cls_item}">Confirmação de correlação (a favor):</span> {texto_conf}</div>'
+                f'<div class="linha-card"><span class="rot-vermelho">Descartar se:</span> {regra["descarte"]}</div>'
+                f'<div class="linha-card"><span class="rot-acima">Acima:</span> {regra["acima"]} &nbsp;|&nbsp; <span class="rot-vermelho">Abaixo:</span> {regra["abaixo"]}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
