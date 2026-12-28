@@ -440,16 +440,16 @@ AGENDA_INICIAL_SEMANA = {
         {"Hora": "10:30", "Moeda": "US", "Evento": "Média de Pedidos de Seguro-Desemprego (4 Semanas)", "Atual": "", "Projeção": "", "Anterior": "184,50K"},
         {"Hora": "12:30", "Moeda": "US", "Evento": "Estoque de Gás Natural", "Atual": "", "Projeção": "", "Anterior": "-101B"},
         {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 4 semanas", "Atual": "", "Projeção": "", "Anterior": "4,165%"},
-        {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
+               {"Hora": "13:30", "Moeda": "US", "Evento": "Leilão Americano Bill a 8 semanas", "Atual": "", "Projeção": "", "Anterior": "4,295%"},
     ],
-"Sexta": [],
+    "Sexta": [],
 }
-
 Na função `carregar_semana_salva()` (Parte 5), garanta também os colchetes `[]` no `.get(d, [])`:
 
-```python
-    for d in DIAS_SEMANA:
-        mapa[d] = filtrar_br_us(pd.DataFrame(AGENDA_INICIAL_SEMANA.get(d, []), columns=COLUNAS_AGENDA))
+``    for d in DIAS_SEMANA:
+        mapa[d] = filtrar_br_us(pd.DataFrame(AGENDA_INICIAL_SEMANA.get(d, list()), columns=COLUNAS_AGENDA))
+    return mapa
+
 
 ### Bloco 2 — Na Parte 5 (no lugar de `def carregar_semana_salva():`)
 ```python
